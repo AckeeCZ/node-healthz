@@ -1,77 +1,149 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/AckeeCZ/node-healthz/016721b2217d779ac04965192aaeb8644f1ea460/asset/logo.png" height="100">
+  <img src="./asset/logo.png" height="100">
 </div>
-
 
 # node-healthz
 
+The maintained, zero-dependency, TypeScript-first health check for Node.js — with a browser dashboard built in.
 
+The same endpoint serves JSON to your probes and monitors, and a human-friendly dashboard to your browser. The dashboard is fully self-contained (inline CSS and SVG, no CDN) — it renders offline, air-gapped, and under `default-src 'self'` CSP.
 
-The "health-checkup" npm package simplifies the process of implementing health checks in Node.js applications, allowing you to ensure the reliability and availability of your system components effortlessly.
+![node-healthz HTML dashboard](./asset/dashboard.png "node-healthz HTML dashboard")
 
-![HTML Preview](https://raw.githubusercontent.com/AckeeCZ/node-healthz/837e9351f326efeca2f46e64fc650899ad6befa8/html-preview.png "node-healthz HTML Preview")
+## Quickstart
 
-The HTML dashboard is fully self-contained (inline CSS and SVG, no CDN) — it renders offline, air-gapped, and under `default-src 'self'` CSP.
+```sh
+npm install node-healthz
+```
 
 ```ts
-import { check } from 'node-healthz'
-check({
-  checks: [
-    {
-      id: 'PostgreSQL',
-      required: true,
-      fn: async () => /* ... */,
-    },
-    {
-      id: 'Redis',
-      fn: async () => /* ... */,
-    },
-  ],
-})
+import express from 'express'
+import * as healthz from 'node-healthz'
+
+const app = express()
+
+// Returns an Express-style handler; serves /healthz by default.
+app.use(
+  healthz.express({
+    checks: [
+      {
+        id: 'PostgreSQL',
+        required: true,
+        fn: async () => {
+          await pool.query('SELECT 1')
+        },
+      },
+      {
+        id: 'Redis', // not required: failure won't flip the report to NOT_OK
+        fn: async () => {
+          await redis.ping()
+        },
+      },
+    ],
+  }),
+)
+
+app.listen(3000)
 ```
-```
-curl http://localhost:46461/healthz --verbose | jq
-< HTTP/1.1 200 OK
+
+```sh
+# JSON for machines (probes, monitors) — default response
+$ curl -si http://localhost:3000/healthz
+HTTP/1.1 200 OK
 {
   "status": "OK",
   "checks": [
-    {
-      "id": "PostgreSQL",
-      "required": "true",
-      "t": "1,003ms",
-      "output": "<masked>"
-    },
-    {
-      "id": "Redis",
-      "required": "false",
-      "t": "11ms",
-      "output": "<masked>"
-    }
+    { "id": "PostgreSQL", "status": "OK", "required": true,  "t": "1,003ms", "output": "<masked>" },
+    { "id": "Redis",      "status": "OK", "required": false, "t": "11ms",    "output": "<masked>" }
   ]
 }
+
+# Same URL with `Accept: text/html` → the HTML dashboard
+$ open http://localhost:3000/healthz
 ```
 
-### Timeouts
+A failing **required** check turns the report `NOT_OK` with HTTP 500; failing optional checks keep it `OK` / 200. Check output is **masked by default** so secrets in connection errors never leak through the health endpoint.
 
-Every check races against a timeout and reports `TIMEOUT` when it loses. The
-top-level `timeout` applies to all checks (default `5_000` ms); each check may
-override it with its own `timeout` (raw millisecond value):
+## Why node-healthz
+
+|                       | node-healthz | [@nestjs/terminus] | [@godaddy/terminus] | [lightship] |
+| --------------------- | ------------ | ------------------ | ------------------- | ----------- |
+| Runtime dependencies  | **0**        | 2 (+ 17 peer)      | 1                   | 4           |
+| Last release          | 2026         | 2026               | 2023                | 2026        |
+| TypeScript-first      | ✅           | ✅                 | typings only        | ✅          |
+| HTML dashboard        | ✅           | ❌                 | ❌                  | ❌          |
+| Latency tiers         | ✅           | ❌                 | ❌                  | ❌          |
+| Masking by default    | ✅           | ❌                 | ❌                  | ❌          |
+| Framework integration | any (or none) | NestJS only       | bare `http.Server`  | own HTTP server |
+
+[@nestjs/terminus]: https://www.npmjs.com/package/@nestjs/terminus
+[@godaddy/terminus]: https://www.npmjs.com/package/@godaddy/terminus
+[lightship]: https://www.npmjs.com/package/lightship
+
+_Verified against the npm registry, June 2026._
+
+## Recipes
+
+### Kubernetes readiness probe on its own path
 
 ```ts
-import { check } from 'node-healthz'
+app.use(
+  healthz.express({
+    path: '/readyz',
+    checks: [{ id: 'db', required: true, fn: pingDb }],
+  }),
+)
+```
 
-const result = await check({
-  timeout: 1_000,
+### Custom latency tiers + unmasked output
+
+```ts
+app.use(
+  healthz.express({
+    checks: [
+      {
+        id: 'Stripe',
+        fn: checkStripe,
+        maskOutput: false, // default is true (masking-by-default)
+        latencyLevents: [50, 250], // default [100, 500] (note: key is misspelled in the public API)
+      },
+    ],
+  }),
+)
+```
+
+### Framework-agnostic core (no Express) — you own the transport
+
+```ts
+import { createServer } from 'node:http'
+import * as healthz from 'node-healthz'
+
+createServer(async (req, res) => {
+  const result = await healthz.check({ checks })
+  res.statusCode = healthz.status(result) // 200 healthy / 500 not-ok
+  res.end(JSON.stringify(healthz.json(result))) // or healthz.html(result)
+}).listen(3000)
+```
+
+### Timeouts: global and per check
+
+```ts
+// Global timeout for every check (default 5000 ms) …
+app.use(healthz.express({ timeout: 2000, checks }))
+
+// … or per check, overriding the global
+const result = await healthz.check({
+  timeout: 1000,
   checks: [
-    { id: 'db', fn: () => pingDatabase(), required: true }, // 1s (global)
-    { id: 'thirdPartyApi', fn: () => fetchFlakyVendor(), timeout: 8_000 }, // 8s
+    { id: 'db', required: true, fn: pingDb }, // 1s (global)
+    { id: 'flakyVendor', fn: checkVendor, timeout: 8000 }, // 8s (own)
   ],
 })
 ```
 
-Precedence per check: `check.timeout` → top-level `timeout` → `5_000`.
+Precedence per check: `check.timeout` → top-level `timeout` → `5000`. A check that loses the race reports `TIMEOUT`.
 
-### Guides
+## Guides
 
 - [How to use as ExpressJS middleware](./demo/express-mw.ts)
 - [How to use Core with ExpressJS](./demo/express.ts)

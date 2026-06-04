@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- Rewrite README: compiling quickstart, dashboard preview, honest comparison table, and copy-paste recipes
 - HTML dashboard is now a single self-contained document — inline CSS and inline SVG glyphs replace the Bootstrap 5 + bootstrap-icons CDN `<link>`s, so it renders correctly air-gapped, offline, and under `default-src 'self'` CSP. No network requests, no API change
 
 ### Added
