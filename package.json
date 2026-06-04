@@ -31,7 +31,8 @@
   "packageManager": "pnpm@10.27.0",
   "devEngines": {
     "packageManager": {
-      "name": "pnpm@10.27.0",
+      "name": "pnpm",
+      "version": "10.27.0",
       "onFail": "error"
     }
   },
