@@ -6,6 +6,14 @@ import {
   Status,
 } from './healthz'
 
+const escapeHtml = (value: string): string =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+
 const html = (body?: string): string => {
   return `<!DOCTYPE html>
   <html lang="en">
@@ -95,10 +103,10 @@ const serviceStatus = (status: CheckStatus, output: string): string => {
 const services = (checks: CheckResult[]): string[] => {
   return checks.map((x) =>
     service(
-      x.id,
+      escapeHtml(x.id),
       required(x.required),
       latency(x.latencyStatus, x.latency),
-      serviceStatus(x.status, String(x.output ?? '')),
+      serviceStatus(x.status, escapeHtml(String(x.output ?? ''))),
     ),
   )
 }

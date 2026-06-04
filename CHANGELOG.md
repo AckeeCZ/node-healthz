@@ -7,6 +7,9 @@
 - Claude Code project config (CLAUDE.md, permission allowlist, release + demo skills)
 - `evolve` skill — iterative product-evolution brainstorm (product essence, idea ledger, PRD generation)
 
+### Fixed
+- **Security:** Escape check `id` and `output` before rendering the HTML dashboard, preventing HTML/attribute injection from untrusted check ids or unmasked check output (`maskOutput: false`)
+
 ### Note
 - Remove provenance flag and public access level from npm publish command.
 
