@@ -49,6 +49,26 @@ curl http://localhost:46461/healthz --verbose | jq
 }
 ```
 
+### Timeouts
+
+Every check races against a timeout and reports `TIMEOUT` when it loses. The
+top-level `timeout` applies to all checks (default `5_000` ms); each check may
+override it with its own `timeout` (raw millisecond value):
+
+```ts
+import { check } from 'node-healthz'
+
+const result = await check({
+  timeout: 1_000,
+  checks: [
+    { id: 'db', fn: () => pingDatabase(), required: true }, // 1s (global)
+    { id: 'thirdPartyApi', fn: () => fetchFlakyVendor(), timeout: 8_000 }, // 8s
+  ],
+})
+```
+
+Precedence per check: `check.timeout` → top-level `timeout` → `5_000`.
+
 ### Guides
 
 - [How to use as ExpressJS middleware](./demo/express-mw.ts)

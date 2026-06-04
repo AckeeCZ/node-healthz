@@ -3,7 +3,9 @@
 ## [Unreleased]
 
 ### Added
+- Optional per-check `timeout` that overrides the top-level `timeout` (falls back to the global, then the 5s default)
 - Claude Code project config (CLAUDE.md, permission allowlist, release + demo skills)
+- `evolve` skill — iterative product-evolution brainstorm (product essence, idea ledger, PRD generation)
 
 ### Note
 - Remove provenance flag and public access level from npm publish command.

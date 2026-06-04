@@ -1,5 +1,11 @@
 import test, { describe } from 'node:test'
-import { Status, createConfig, check, LatencyStatus } from './healthz'
+import {
+  Status,
+  createConfig,
+  check,
+  CheckStatus,
+  LatencyStatus,
+} from './healthz'
 import { deepEqual, equal } from 'node:assert'
 
 describe('healthz', () => {
@@ -29,6 +35,62 @@ describe('healthz', () => {
   test('Health checks timeout can be set; default is 5s', async () => {
     equal(createConfig().timeout, 5_000)
     equal(createConfig({ timeout: 1 }).timeout, 1)
+  })
+  test('Per-check timeout overrides the global, falls back to it, then to 5s', async () => {
+    const config = createConfig({
+      timeout: 1_000,
+      checks: [
+        { id: 'own', fn: async () => '', timeout: 8_000 },
+        { id: 'inherited', fn: async () => '' },
+      ],
+    })
+    equal(config.checks[0].timeout, 8_000)
+    equal(config.checks[1].timeout, 1_000)
+    equal(
+      createConfig({ checks: [{ id: 'default', fn: async () => '' }] })
+        .checks[0].timeout,
+      5_000,
+    )
+  })
+  test('Per-check timeout fires before the global', async () => {
+    const result = await check({
+      timeout: 1_000,
+      checks: [
+        { id: 'fast', fn: async () => 'ok' },
+        {
+          id: 'slow',
+          fn: () => new Promise((resolve) => setTimeout(resolve, 50)),
+          timeout: 10,
+        },
+      ],
+    })
+    equal(result.checks[0].status, CheckStatus.Ok)
+    equal(result.checks[1].status, CheckStatus.Timeout)
+    equal(result.checks[1].latency, 10)
+  })
+  test('Timers are cleared per check so the process can exit promptly', async () => {
+    // If any per-check timer dangled, the 60s timeouts below would keep the
+    // event loop alive and the test process would hang well past the suite.
+    const result = await check({
+      timeout: 60_000,
+      checks: [
+        { id: 'fast', fn: async () => 'ok' },
+        { id: 'fast-override', fn: async () => 'ok', timeout: 60_000 },
+      ],
+    })
+    equal(result.status, Status.Healthy)
+  })
+  test('Global timeout still applies to checks without their own', async () => {
+    const result = await check({
+      timeout: 10,
+      checks: [
+        {
+          id: 'slow',
+          fn: () => new Promise((resolve) => setTimeout(resolve, 50)),
+        },
+      ],
+    })
+    equal(result.checks[0].status, CheckStatus.Timeout)
   })
   test('Required check makes result Unhealthy on failure', async () => {
     const result = await check({

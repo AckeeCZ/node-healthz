@@ -12,6 +12,7 @@ export interface Config {
     fn: () => Promise<unknown>
     maskOutput: boolean
     latencyLevels: [number, number]
+    timeout: number
   }>
   timeout: number
 }
@@ -73,16 +74,23 @@ export interface Option {
      * @default [100, 500]
      */
     latencyLevents?: [number, number]
+    /**
+     * How many milliseconds to wait for this check to complete, overriding
+     * the top-level `timeout`. Raw millisecond value passed to the timer.
+     * Falls back to the top-level `timeout`, then its default.
+     */
+    timeout?: number
   }>
   /**
    * How many milliseconds to wait for the check to complete. It if fails
    * to finish within this time, check status will be Timeout.
-   * @default 10_000
+   * @default 5_000
    **/
   timeout?: number
 }
 
 export function createConfig(option?: Option): Config {
+  const timeout = option?.timeout ?? 5_000
   return {
     checks:
       option?.checks?.map((x) => ({
@@ -91,8 +99,9 @@ export function createConfig(option?: Option): Config {
         fn: x.fn,
         maskOutput: x.maskOutput ?? true,
         latencyLevels: x.latencyLevents ?? [100, 500],
+        timeout: x.timeout ?? timeout,
       })) ?? [],
-    timeout: option?.timeout ?? 5_000,
+    timeout,
   }
 }
 
@@ -111,10 +120,10 @@ export enum LatencyStatus {
 
 async function checkForConfig(config: Config): Promise<Result> {
   const t0 = Date.now()
-  const timeout = createTimeout(config.timeout)
   const results = await Promise.all(
-    config.checks.map((x) =>
-      Promise.race<RawCheckResult>([
+    config.checks.map((x) => {
+      const timeout = createTimeout(x.timeout)
+      return Promise.race<RawCheckResult>([
         x
           .fn()
           .then<RawCheckResult>((rawOutput) => ({
@@ -128,10 +137,9 @@ async function checkForConfig(config: Config): Promise<Result> {
             latency: Date.now() - t0,
           })),
         timeout.promise,
-      ]),
-    ),
+      ]).finally(() => timeout.clear())
+    }),
   )
-  timeout.clear()
   return {
     status: results.find(
       (x, i) => config.checks[i].required && x.status !== CheckStatus.Ok,
@@ -145,12 +153,15 @@ async function checkForConfig(config: Config): Promise<Result> {
       rawOutput: results[i].rawOutput,
       latency: results[i].latency,
       required: x.required,
-      latencyStatus: latencyStatus(x.latencyLevels, results[i].latency)
+      latencyStatus: latencyStatus(x.latencyLevels, results[i].latency),
     })),
   }
 }
 
-function latencyStatus(levels: [number, number], latency: number): LatencyStatus {
+function latencyStatus(
+  levels: [number, number],
+  latency: number,
+): LatencyStatus {
   if (latency < levels[0]) return LatencyStatus.Low
   if (latency < levels[1]) return LatencyStatus.Medium
   return LatencyStatus.High
