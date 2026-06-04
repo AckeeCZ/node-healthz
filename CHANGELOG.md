@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- HTML dashboard is now a single self-contained document — inline CSS and inline SVG glyphs replace the Bootstrap 5 + bootstrap-icons CDN `<link>`s, so it renders correctly air-gapped, offline, and under `default-src 'self'` CSP. No network requests, no API change
+
 ### Added
 - Optional per-check `timeout` that overrides the top-level `timeout` (falls back to the global, then the 5s default)
 - Claude Code project config (CLAUDE.md, permission allowlist, release + demo skills)

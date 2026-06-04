@@ -65,7 +65,7 @@ describe('http', () => {
       ],
       status: Status.Healthy,
     })
-    equal(html.includes('<i class="bi bi-check-circle-fill text-success " style="font-size: 3em;"></i>'), true)
-    equal(html.includes('<i class="bi bi-check-circle-fill text-success"'), true)
+    equal(html.includes('<span class="ok">'), true)
+    equal(html.includes('<span class="ok" title="o">'), true)
   })
 })

@@ -11,6 +11,8 @@ The "health-checkup" npm package simplifies the process of implementing health c
 
 ![HTML Preview](https://raw.githubusercontent.com/AckeeCZ/node-healthz/837e9351f326efeca2f46e64fc650899ad6befa8/html-preview.png "node-healthz HTML Preview")
 
+The HTML dashboard is fully self-contained (inline CSS and SVG, no CDN) — it renders offline, air-gapped, and under `default-src 'self'` CSP.
+
 ```ts
 import { check } from 'node-healthz'
 check({
