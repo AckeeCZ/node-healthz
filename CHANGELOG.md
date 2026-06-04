@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- Claude Code project config (CLAUDE.md, permission allowlist, release + demo skills)
+
 ### Note
 - Remove provenance flag and public access level from npm publish command.
 
