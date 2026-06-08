@@ -5,6 +5,7 @@ import {
   check,
   CheckStatus,
   LatencyStatus,
+  MASKED,
 } from './healthz'
 import { deepEqual, equal } from 'node:assert'
 
@@ -18,7 +19,8 @@ describe('healthz', () => {
         },
       ],
     })
-    equal(masked.checks[0].output, '<masked>')
+    equal(MASKED, '<masked>')
+    equal(masked.checks[0].output, MASKED)
     equal(masked.checks[0].rawOutput, 'result')
     const unmasked = await check({
       checks: [

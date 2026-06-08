@@ -3,10 +3,15 @@
 ## [Unreleased]
 
 ### Changed
+- HTML dashboard: a new amber "Operational with issues" hero distinguishes a healthy service with failing optional checks from all-green; JSON output and HTTP status are unchanged (still healthy/200)
+- HTML dashboard: failing checks reveal their full output in a CSS-only hover bubble; masked checks show "Check failed" with a `[MASKED]` bubble instead of the literal `<masked>` text
+- HTML dashboard now opens with a full-bleed gradient status hero (green when healthy, red when unhealthy) and an overlapping stats panel showing passing / failing / slowest-check counts, replacing the lone status glyph. When an optional check fails the hero stays green but the sub-line reports the real count (e.g. "3 of 4 checks passing") so the headline never contradicts the numbers. No API change; the document stays self-contained (single inline `<style>`, no scripts, no network)
+- HTML dashboard: check rows restyled (Porcelain design) and failure reasons surfaced inline instead of in a hover tooltip. Error rows show the (masked or unmasked) check output; Timeout rows show "timed out after N ms". Status is now conveyed by glyph, text, and color together, not color alone
 - Rewrite README: compiling quickstart, dashboard preview, honest comparison table, and copy-paste recipes
 - HTML dashboard is now a single self-contained document — inline CSS and inline SVG glyphs replace the Bootstrap 5 + bootstrap-icons CDN `<link>`s, so it renders correctly air-gapped, offline, and under `default-src 'self'` CSP. No network requests, no API change
 
 ### Added
+- Exported `MASKED` constant — the placeholder string (`'<masked>'`) used as the `output` of masked checks
 - Optional per-check `timeout` that overrides the top-level `timeout` (falls back to the global, then the 5s default)
 - Claude Code project config (CLAUDE.md, permission allowlist, release + demo skills)
 - `evolve` skill — iterative product-evolution brainstorm (product essence, idea ledger, PRD generation)

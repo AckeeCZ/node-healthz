@@ -2,6 +2,7 @@ import {
   CheckResult,
   CheckStatus,
   LatencyStatus,
+  MASKED,
   Result,
   Status,
 } from './healthz'
@@ -14,44 +15,51 @@ const escapeHtml = (value: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
 
-// Hand-rolled styles replacing Bootstrap utilities; color tokens match
-// Bootstrap 5 so the rework is invisible to operators.
+// Canonical design: A3 Immersive hero × Porcelain rows
+// (.claude/mockups/dashboard-final.html). Single inline <style>, no JS,
+// no external URLs.
 const style = `
-    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#212529}
-    .page{max-width:720px;margin:3rem auto;padding:0 1rem}
-    .health{text-align:center;margin:.5rem 0 1rem;font-size:3em}
-    .ok{color:#198754}.bad{color:#dc3545}.muted{color:#6c757d}
-    .list{list-style:none;margin:0;padding:0;border:1px solid #dee2e6;border-radius:.375rem}
-    .list>li{padding:.5rem 1rem;border-top:1px solid #dee2e6}
-    .list>li:first-child{border-top:0}
-    .legend{background:#e9ecef;color:#41464b;font-size:.9em;text-align:right;border-radius:.375rem .375rem 0 0}
-    .legend span{margin-left:.75rem}
-    .row{display:flex;justify-content:space-between;align-items:center}
-    .name{font-weight:500}
-    .sub{color:#6c757d;font-size:.85em;font-weight:300}
-    .pill{display:inline-block;padding:.35em .65em;font-size:.75em;font-weight:700;line-height:1;border-radius:50rem;color:#fff}
-    .pill-ok{background:#198754}.pill-warn{background:#ffc107;color:#000}.pill-bad{background:#dc3545}
-    svg{vertical-align:-.125em}`
+    *{box-sizing:border-box}
+    body{margin:0;padding:0 1rem;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:#e9ecf1;color:#1e293b;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum"}
+    .card{max-width:520px;margin:3rem auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(2,6,23,.04),0 12px 40px -8px rgba(2,6,23,.14);border:1px solid rgba(2,6,23,.05)}
+    .hero{padding:2.2rem 1.6rem 3.6rem;text-align:center;color:#fff;position:relative;overflow:hidden}
+    .hero::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.25),transparent 60%);top:-200px;right:-120px}
+    .hero.ok{background:linear-gradient(150deg,#10b981 0%,#047857 70%,#065f46 100%)}
+    .hero.warn{background:linear-gradient(150deg,#fbbf24 0%,#d97706 70%,#b45309 100%)}
+    .hero.bad{background:linear-gradient(150deg,#f43f5e 0%,#be123c 70%,#9f1239 100%)}
+    .hero h1{margin:0;font-size:1.55rem;font-weight:800;letter-spacing:-.02em;position:relative}
+    .hero .sub{margin-top:.3rem;font-size:.84rem;opacity:.85;font-weight:500;position:relative}
+    .glyphline{font-size:2rem;margin-bottom:.6rem;position:relative}
+    .panel{display:flex;margin:-2.4rem 1.1rem .4rem;background:#fff;border-radius:16px;box-shadow:0 10px 30px -10px rgba(2,6,23,.18),0 1px 2px rgba(2,6,23,.05);position:relative;border:1px solid rgba(2,6,23,.04)}
+    .panel .cell{flex:1;text-align:center;padding:.85rem .4rem}
+    .panel .cell+.cell{border-left:1px solid #f1f5f9}
+    .panel b{display:block;font-size:1.2rem;font-weight:800;letter-spacing:-.02em}
+    .panel b.g{color:#059669}.panel b.r{color:#e11d48}.panel b.y{color:#d97706}.panel b.n{color:#334155}
+    .panel span{font-size:.66rem;text-transform:uppercase;letter-spacing:.12em;color:#94a3b8;font-weight:700}
+    .rows{padding:.3rem 0}
+    .row{display:flex;align-items:center;gap:1rem;padding:.85rem 1.7rem;border-left:3px solid transparent}
+    .row+.row{border-top:1px solid #f4f3f1}
+    .mark{flex:none;font-size:.95rem;width:1.2rem;text-align:center}
+    .mark.ok{color:#10b981}.mark.bad{color:#e11d48}.mark.to{color:#a3a8b4}
+    .meta{flex:1;min-width:0}
+    .name{font-weight:600;font-size:.93rem;letter-spacing:-.01em}
+    .kind{display:inline-block;margin-left:.55rem;font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a3a8b4;border:1px solid #e9e8e5;border-radius:4px;padding:.1em .45em;vertical-align:.12em}
+    .reason{margin-top:.25rem;font-size:.78rem;font-weight:500;color:#be123c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .reason.to{color:#94a3b8}
+    .tip{position:relative;cursor:help}
+    .tip:hover::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + .45rem);z-index:10;width:320px;max-width:70vw;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.7rem;font-weight:400;line-height:1.5;color:#fdf2f4;background:#3f1722;border-radius:8px;padding:.55rem .7rem;white-space:pre-wrap;word-break:break-word;box-shadow:0 8px 24px -6px rgba(2,6,23,.35)}
+    .tip:hover::before{content:"";position:absolute;left:1rem;bottom:calc(100% - .05rem);border:.45rem solid transparent;border-top-color:#3f1722;z-index:10}
+    .reason.full{overflow:visible;white-space:normal}
+    .reason.full .clip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px dashed #d4a5ae}
+    .reason .u{display:inline-block;border-bottom:1px dashed #d4a5ae}
+    .lat{flex:none;text-align:right;font-size:.85rem;font-weight:600;font-variant-numeric:tabular-nums;color:#57534e}
+    .lat small{display:block;font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+    .lat.fast small{color:#10b981}.lat.mid small{color:#d97706}.lat.slow small{color:#e11d48}
+    .row.fail{border-left-color:#e11d48;background:#fffbfb}
+    .row.tout{border-left-color:#d6d3d1;background:#fcfcfb}
+    .foot{padding:.75rem 1.7rem .9rem;border-top:1px solid #f4f3f1;font-size:.7rem;color:#cbd5e1;font-weight:500;display:flex;justify-content:space-between}`
 
-// Glyph path data borrowed from bootstrap-icons 1.11.3 (MIT).
-const glyph = {
-  ok: 'M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z',
-  error:
-    'M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0M5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293z',
-  timeout:
-    'M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71z',
-  reception4:
-    'M0 11.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5zm4-3a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5zm4-3a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5zm4-3a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5z',
-  reception2:
-    'M0 11.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5zm4-3a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5zm4 5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m4 0a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5',
-  reception1:
-    'M0 11.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5zm4 2a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m4 0a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m4 0a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5',
-}
-
-const svg = (path: string): string =>
-  `<svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`
-
-const html = (body?: string): string => {
+const html = (body: string): string => {
   return `<!DOCTYPE html>
   <html lang="en">
   <head>
@@ -62,91 +70,114 @@ const html = (body?: string): string => {
       </style>
   </head>
   <body>
+    <div class="card">
 ${body}
+    </div>
   </body>
   </html>
   `
 }
 
-const status = (status: Status) => {
-  if (status === Status.Healthy)
-    return `<span class="ok">${svg(glyph.ok)}</span>`
-  return `<span class="bad">${svg(glyph.error)}</span>`
+const hero = (result: Result): string => {
+  const healthy = result.status === Status.Healthy
+  const total = result.checks.length
+  const passing = result.checks.filter(
+    (x) => x.status === CheckStatus.Ok,
+  ).length
+  const failing = total - passing
+  const degraded = healthy && failing > 0
+  const slowest = total ? Math.max(...result.checks.map((x) => x.latency)) : 0
+  const sub =
+    failing === 0
+      ? `${total} checks · all passing`
+      : `${failing} of ${total} checks failing`
+  const tone = !healthy ? 'bad' : degraded ? 'warn' : 'ok'
+  const glyph = !healthy ? '✕' : degraded ? '⚠' : '✓'
+  const headline = !healthy
+    ? 'Service unhealthy'
+    : degraded
+      ? 'Operational with issues'
+      : 'All systems operational'
+  return `      <div class="hero ${tone}">
+        <div class="glyphline">${glyph}</div>
+        <h1>${headline}</h1>
+        <div class="sub">${sub}</div>
+      </div>
+      <div class="panel">
+        <div class="cell"><b class="${passing > 0 ? 'g' : 'n'}">${passing}</b><span>passing</span></div>
+        <div class="cell"><b class="${failing > 0 ? (degraded ? 'y' : 'r') : 'n'}">${failing}</b><span>failing</span></div>
+        <div class="cell"><b class="${healthy ? 'n' : 'r'}">${slowest} ms</b><span>slowest</span></div>
+      </div>`
 }
 
-const health = (status: string, services: string[]): string => {
+const rowClass = (status: CheckStatus): string => {
+  if (status === CheckStatus.Error) return 'row fail'
+  if (status === CheckStatus.Timeout) return 'row tout'
+  return 'row'
+}
+
+const mark = (status: CheckStatus): string => {
+  if (status === CheckStatus.Error)
+    return '<span class="mark bad" aria-hidden="true">✕</span>'
+  if (status === CheckStatus.Timeout)
+    return '<span class="mark to" aria-hidden="true">⏱</span>'
+  return '<span class="mark ok" aria-hidden="true">✓</span>'
+}
+
+const errorReason = (output: string): string => {
+  if (output === '')
+    return `
+          <div class="reason">Check failed</div>`
+  if (output === MASKED)
+    return `
+          <div class="reason full"><span class="u tip" data-tip="[MASKED]">Check failed</span></div>`
+  const escaped = escapeHtml(output)
   return `
-    <div class="page">
-      <div class="health">
-      ${status}
-      </div>
-      <ul class="list">
-            <li class="legend">
-                <span class="ok">${svg(glyph.ok)}</span> Ok
-                <span class="bad">${svg(glyph.error)}</span> Error
-                <span class="muted">${svg(glyph.timeout)}</span> Timeout
-            </li>
-          ${services.join('\n')}
-      </ul>
-  </div>
-  `
+          <div class="reason full tip" data-tip="${escaped}"><span class="clip">${escaped}</span></div>`
 }
 
-const service = (
-  title: string,
-  required: string,
-  latency: string,
-  serviceStatus: string,
-): string => {
-  return `<li class="row">
-      <div>
-        <span class="name">${title}</span>
-      <br>
-        <span class="sub">${required}</span>
-      </div>
-      <div>
-        ${latency}
-        <span>${serviceStatus}</span>
-      </div>
-  </li>
-`
-}
-
-const required = (required: boolean): string => {
-  return required ? 'Required' : 'Optional'
-}
-
-const latency = (latency: LatencyStatus, ms: number): string => {
-  if (latency === LatencyStatus.Low)
-    return `<span class="pill pill-ok">${ms} ms ${svg(glyph.reception4)}</span>`
-  if (latency === LatencyStatus.Medium)
-    return `<span class="pill pill-warn">${ms} ms ${svg(glyph.reception2)}</span>`
-  return `<span class="pill pill-bad">${ms} ms ${svg(glyph.reception1)}</span>`
-}
-
-const serviceStatus = (status: CheckStatus, output: string): string => {
-  if (status === CheckStatus.Ok) {
-    return `<span class="ok" title="${output}">${svg(glyph.ok)}</span>`
+const reason = (x: CheckResult): string => {
+  if (x.status === CheckStatus.Error)
+    return errorReason(String(x.output ?? ''))
+  if (x.status === CheckStatus.Timeout) {
+    const text = Number.isFinite(x.latency)
+      ? `timed out after ${x.latency} ms`
+      : 'timed out'
+    return `
+          <div class="reason to">${text}</div>`
   }
-  if (status === CheckStatus.Error) {
-    return `<span class="bad" title="${output}">${svg(glyph.error)}</span>`
-  }
-  return `<span class="muted" title="${output}">${svg(glyph.timeout)}</span>`
+  return ''
 }
 
-const services = (checks: CheckResult[]): string[] => {
-  return checks.map((x) =>
-    service(
-      escapeHtml(x.id),
-      required(x.required),
-      latency(x.latencyStatus, x.latency),
-      serviceStatus(x.status, escapeHtml(String(x.output ?? ''))),
-    ),
-  )
+const latency = (status: LatencyStatus, ms: number): string => {
+  if (status === LatencyStatus.Low)
+    return `<div class="lat fast">${ms} ms<small>low</small></div>`
+  if (status === LatencyStatus.Medium)
+    return `<div class="lat mid">${ms} ms<small>medium</small></div>`
+  return `<div class="lat slow">${ms} ms<small>high</small></div>`
 }
+
+const row = (x: CheckResult): string => {
+  return `<div class="${rowClass(x.status)}">
+        ${mark(x.status)}
+        <div class="meta">
+          <span class="name">${escapeHtml(x.id)}</span><span class="kind">${x.required ? 'Required' : 'Optional'}</span>${reason(x)}
+        </div>
+        ${latency(x.latencyStatus, x.latency)}
+      </div>`
+}
+
+const rows = (checks: CheckResult[]): string => {
+  return `      <div class="rows">
+        ${checks.map(row).join('\n        ')}
+      </div>`
+}
+
+const foot = (): string =>
+  '      <div class="foot"><span>node-healthz</span></div>'
 
 const serializeResult = (result: Result) => {
-  return html(health(status(result.status), services(result.checks)))
+  return html([hero(result), rows(result.checks), foot()].join('\n'))
 }
 
 export const serializeHtml = {

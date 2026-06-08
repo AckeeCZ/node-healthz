@@ -6,7 +6,7 @@
 
 The maintained, zero-dependency, TypeScript-first health check for Node.js — with a browser dashboard built in.
 
-The same endpoint serves JSON to your probes and monitors, and a human-friendly dashboard to your browser. The dashboard is fully self-contained (inline CSS and SVG, no CDN) — it renders offline, air-gapped, and under `default-src 'self'` CSP.
+The same endpoint serves JSON to your probes and monitors, and a human-friendly dashboard to your browser. The dashboard is fully self-contained (inline CSS, no JS, no CDN) — it renders offline, air-gapped, and under `default-src 'self'` CSP. Failure reasons render inline on each check row, with the full unmasked output in a hover bubble. The dashboard distinguishes degraded (healthy with failing optional checks) from all-green — the JSON output and status code stay unchanged (still healthy/200).
 
 ![node-healthz HTML dashboard](./asset/dashboard.png "node-healthz HTML dashboard")
 

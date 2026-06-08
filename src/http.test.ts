@@ -65,7 +65,7 @@ describe('http', () => {
       ],
       status: Status.Healthy,
     })
-    equal(html.includes('<span class="ok">'), true)
-    equal(html.includes('<span class="ok" title="o">'), true)
+    equal(html.includes('class="hero ok"'), true)
+    equal(html.includes('<span class="name">a</span>'), true)
   })
 })

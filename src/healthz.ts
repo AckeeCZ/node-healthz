@@ -1,5 +1,7 @@
 export type Healthz = () => Promise<Result>
 
+export const MASKED = '<masked>'
+
 export enum Status {
   Healthy,
   Unhealthy,
@@ -149,7 +151,7 @@ async function checkForConfig(config: Config): Promise<Result> {
     checks: config.checks.map((x, i) => ({
       id: x.id,
       status: results[i].status,
-      output: x.maskOutput ? '<masked>' : results[i].rawOutput,
+      output: x.maskOutput ? MASKED : results[i].rawOutput,
       rawOutput: results[i].rawOutput,
       latency: results[i].latency,
       required: x.required,

@@ -10,7 +10,7 @@ Demos import from `dist/`, so always build first.
 1. `pnpm build`
 2. Start the middleware demo in the background: `PORT=46461 npx ts-node demo/express-mw.ts`
 3. JSON: `curl -s http://localhost:46461/healthz` — expect `status: "OK"`, required `PostgreSQL` check at ~1,000ms, optional `Redis` at ~10ms.
-4. HTML: `curl -s -H 'Accept: text/html' http://localhost:46461/healthz` — expect the self-contained status page (inline CSS + SVG, no CDN links).
+4. HTML: `curl -s -H 'Accept: text/html' http://localhost:46461/healthz` — expect the self-contained status page (inline CSS, no JS, no CDN links): gradient hero, stats panel, Porcelain check rows.
 5. Timeout behavior: `curl -s 'http://localhost:46461/healthz?timeout=5'` — required check times out → HTTP 500, `status: "NOT_OK"`.
 6. Kill the demo process when done.
 
