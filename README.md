@@ -4,9 +4,9 @@
 
 # node-healthz
 
-The maintained, zero-dependency, TypeScript-first health check for Node.js — with a browser dashboard built in.
+The maintained, zero-dependency, TypeScript-first health check for Node.js, with a browser dashboard built in.
 
-The same endpoint serves JSON to your probes and monitors, and a human-friendly dashboard to your browser. The dashboard is fully self-contained (inline CSS, no JS, no CDN) — it renders offline, air-gapped, and under `default-src 'self'` CSP. Failure reasons render inline on each check row, with the full unmasked output in a hover bubble. The dashboard distinguishes degraded (healthy with failing optional checks) from all-green — the JSON output and status code stay unchanged (still healthy/200).
+One endpoint returns JSON to your probes and monitors, and a human-friendly dashboard to your browser. The dashboard is self-contained (inline CSS, no JS, no CDN), so it renders offline, on an air-gapped box, and under a `default-src 'self'` CSP. Failure reasons show inline on each check row, with the full unmasked output in a hover bubble. It also tells degraded (healthy, but with a failing optional check) apart from all-green, while the JSON output and status code stay the same (healthy/200).
 
 ![node-healthz HTML dashboard](./asset/dashboard.png "node-healthz HTML dashboard")
 
@@ -47,7 +47,7 @@ app.listen(3000)
 ```
 
 ```sh
-# JSON for machines (probes, monitors) — default response
+# JSON for machines (probes, monitors): the default response
 $ curl -si http://localhost:3000/healthz
 HTTP/1.1 200 OK
 {
@@ -112,7 +112,7 @@ app.use(
 )
 ```
 
-### Framework-agnostic core (no Express) — you own the transport
+### Framework-agnostic core (no Express): you own the transport
 
 ```ts
 import { createServer } from 'node:http'

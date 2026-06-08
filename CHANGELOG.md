@@ -8,6 +8,7 @@
 - HTML dashboard now opens with a full-bleed gradient status hero (green when healthy, red when unhealthy) and an overlapping stats panel showing passing / failing / slowest-check counts, replacing the lone status glyph. When an optional check fails the hero stays green but the sub-line reports the real count (e.g. "3 of 4 checks passing") so the headline never contradicts the numbers. No API change; the document stays self-contained (single inline `<style>`, no scripts, no network)
 - HTML dashboard: check rows restyled (Porcelain design) and failure reasons surfaced inline instead of in a hover tooltip. Error rows show the (masked or unmasked) check output; Timeout rows show "timed out after N ms". Status is now conveyed by glyph, text, and color together, not color alone
 - Rewrite README: compiling quickstart, dashboard preview, honest comparison table, and copy-paste recipes
+- README: improve readability of the intro prose (plainer wording, fewer em dashes)
 - HTML dashboard is now a single self-contained document — inline CSS and inline SVG glyphs replace the Bootstrap 5 + bootstrap-icons CDN `<link>`s, so it renders correctly air-gapped, offline, and under `default-src 'self'` CSP. No network requests, no API change
 
 ### Added
