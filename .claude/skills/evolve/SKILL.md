@@ -19,6 +19,8 @@ IDEAS.md, PRDs) are in English — the repo is public.
 - `IDEAS.md` (next to this file) — ledger of every idea ever judged, with
   status and reason. The cross-run memory.
 - `.claude/prds/<slug>.prd.md` — one PRD per accepted idea.
+- `.claude/mockups/` — HTML galleries of design alternatives (see step 5);
+  the chosen design is kept as a canonical `*-final.html` mockup.
 
 ## Run
 
@@ -267,14 +269,44 @@ Then ask the user to triage the shortlist (accept / reject — with reason — /
 defer). Use AskUserQuestion (multiSelect) when it fits, plain conversation
 otherwise.
 
-### 5. Persist
+### 5. Explore alternatives (accepted ideas, before PRDs)
+
+The maintainer decides on things he can *see*, not on descriptions. Before
+writing a PRD, turn every accepted idea with a concrete shape into 3–4 real
+alternatives and show them:
+
+- **Visual ideas** (dashboard, HTML output, README assets): write a
+  self-contained HTML gallery to `.claude/mockups/` (how the user opens it is
+  not prescribed here). Rules learned the hard way:
+  - Show **complete artifacts in context** (whole dashboard, healthy *and*
+    unhealthy state), never isolated fragments — fragments judge wrong.
+  - Make every alternative genuinely polished and distinct in character
+    (e.g. gradient / dark / minimal), not three paddings of the same idea.
+    Strohé bootstrap-like drafts get rejected wholesale.
+  - Honor the constraints of the future implementation inside the mockup
+    itself (single inline `<style>`, system fonts, no JS, no external URLs) —
+    otherwise the chosen design can't be built.
+  - Iterate coarse→fine: directions first, then variants of the chosen
+    direction. Expect cross-breeding ("hero from A, rows from C") — keep
+    sections composable and label them so the user can name a combination.
+  - Overwrite the same gallery file between rounds; the user just re-opens it.
+- **API ideas**: alternatives are code blocks in the conversation (2–3
+  call-shape variants a user would write), same coarse→fine loop.
+
+Distill the winner into a canonical `*-final.html` mockup (or a final code
+sample) — it becomes the design source of truth the PRD copies exact values
+from, and the ledger row references it.
+
+### 6. Persist
 
 - Append **every judged idea** to the `IDEAS.md` table with today's date:
   accepted / rejected (user's or panel's reason) / `proposed` for deferred
   and bench ideas.
 - For each **accepted** idea, spawn one agent to write
-  `.claude/prds/<slug>.prd.md`. The PRD must be implementable by someone with
-  zero conversation context. Structure:
+  `.claude/prds/<slug>.prd.md` — after its alternatives round (step 5) is
+  resolved. The PRD must be implementable by someone with zero conversation
+  context; when a canonical mockup exists, the PRD embeds its exact
+  CSS/markup values and references it. Structure:
 
   ```
   # <Title>
