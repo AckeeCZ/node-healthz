@@ -1,6 +1,7 @@
 import test, { describe } from 'node:test'
 import { equal, ok } from 'node:assert'
 import { serializeHtml } from './serialize.html'
+import { libVersion } from './version'
 import {
   CheckResult,
   CheckStatus,
@@ -23,8 +24,14 @@ const checkResult = (partial: Partial<CheckResult>): CheckResult => ({
 
 const resultWith = (...checks: CheckResult[]): Result => ({
   status: Status.Healthy,
+  appName: 'app',
   checks,
 })
+
+const resultOf = (
+  partial: Partial<Result>,
+  ...checks: CheckResult[]
+): Result => ({ ...resultWith(...checks), ...partial })
 
 describe('serialize.html', () => {
   test('Escapes script tags in check id', () => {
@@ -101,6 +108,7 @@ describe('serialize.html', () => {
   test('Unhealthy hero renders verdict, glyph, and failing sub-line', () => {
     const html = serializeHtml.result({
       status: Status.Unhealthy,
+      appName: 'app',
       checks: [
         checkResult({}),
         checkResult({}),
@@ -153,6 +161,7 @@ describe('serialize.html', () => {
   test('Panel slowest cell reads red when unhealthy', () => {
     const html = serializeHtml.result({
       status: Status.Unhealthy,
+      appName: 'app',
       checks: [
         checkResult({ status: CheckStatus.Error, required: true, latency: 90 }),
       ],
@@ -293,5 +302,62 @@ describe('serialize.html', () => {
     )
     ok(html.includes('<span class="kind">Required</span>'))
     ok(html.includes('<span class="kind">Optional</span>'))
+  })
+  test('Eyebrow always renders, defaulting to the app name', () => {
+    const html = serializeHtml.result(resultWith(checkResult({})))
+    ok(html.includes('<div class="svc">app</div>'))
+  })
+  test('Eyebrow shows appName · envName when env is set', () => {
+    const html = serializeHtml.result(
+      resultOf(
+        { appName: 'checkout-api', envName: 'production' },
+        checkResult({}),
+      ),
+    )
+    ok(html.includes('<div class="svc">checkout-api · production</div>'))
+  })
+  test('Eyebrow omits the env separator when env is unset', () => {
+    const html = serializeHtml.result(
+      resultOf({ appName: 'checkout-api' }, checkResult({})),
+    )
+    ok(html.includes('<div class="svc">checkout-api</div>'))
+  })
+  test('Footer carries the automatic node-healthz version', () => {
+    const html = serializeHtml.result(resultWith(checkResult({})))
+    ok(html.includes(`<span>node-healthz · v${libVersion}</span>`))
+  })
+  test('Footer build tag renders only when buildVer is set', () => {
+    const withSha = serializeHtml.result(
+      resultOf({ buildVer: '8f3c1a2' }, checkResult({})),
+    )
+    ok(withSha.includes('<span class="right">build 8f3c1a2</span>'))
+    const withoutSha = serializeHtml.result(resultWith(checkResult({})))
+    ok(!withoutSha.includes('class="right"'))
+  })
+  test('Identity values are HTML-escaped', () => {
+    const html = serializeHtml.result(
+      resultOf(
+        { appName: '<script>', envName: '"x', buildVer: '<b>' },
+        checkResult({}),
+      ),
+    )
+    ok(!html.includes('<script>'))
+    ok(!html.includes('<b>'))
+    ok(html.includes('&lt;script&gt;'))
+    ok(html.includes('&quot;x'))
+    ok(html.includes('build &lt;b&gt;'))
+  })
+  test('Identity CSS rules are present verbatim', () => {
+    const html = serializeHtml.result(resultWith(checkResult({})))
+    ok(
+      html.includes(
+        '.hero .svc{position:relative;font-size:.64rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.82;margin-bottom:.7rem}',
+      ),
+    )
+    ok(
+      html.includes(
+        '.foot .right{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.66rem;letter-spacing:.03em}',
+      ),
+    )
   })
 })

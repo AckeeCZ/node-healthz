@@ -52,6 +52,8 @@ $ curl -si http://localhost:3000/healthz
 HTTP/1.1 200 OK
 {
   "status": "OK",
+  "version": "2.1.0",
+  "appName": "app",
   "checks": [
     { "id": "PostgreSQL", "status": "OK", "required": true,  "t": "1,003ms", "output": "<masked>" },
     { "id": "Redis",      "status": "OK", "required": false, "t": "11ms",    "output": "<masked>" }
@@ -62,7 +64,39 @@ HTTP/1.1 200 OK
 $ open http://localhost:3000/healthz
 ```
 
+`version` is node-healthz's own library version (stamped automatically); `appName` defaults to `"app"`. See [Service identity](#service-identity) to name the service, environment, and build.
+
 A failing **required** check turns the report `NOT_OK` with HTTP 500; failing optional checks keep it `OK` / 200. Check output is **masked by default** so secrets in connection errors never leak through the health endpoint.
+
+## Service identity
+
+When the same `/healthz` shape is served by many services, environments, and deploys, tell them apart with three optional flat fields:
+
+```ts
+app.use(
+  healthz.express({
+    appName: 'checkout-api', // optional, defaults to "app"
+    envName: process.env.NODE_ENV, // optional, omitted when unset
+    buildVer: process.env.GIT_SHA, // optional: a version, tag, or SHA; omitted when unset
+    checks: [{ id: 'PostgreSQL', required: true, fn: () => pool.query('SELECT 1') }],
+  }),
+)
+```
+
+They surface in both outputs. In JSON, `appName` is always present and `envName`/`buildVer` appear only when set:
+
+```jsonc
+{
+  "status": "OK",
+  "version": "2.1.0",        // node-healthz's own version, automatic
+  "appName": "checkout-api",
+  "envName": "production",
+  "buildVer": "8f3c1a2",
+  "checks": [ /* ... */ ]
+}
+```
+
+In the dashboard, the identity becomes an eyebrow above the status hero (`CHECKOUT-API · PRODUCTION`) and a footer that reads `node-healthz · v2.1.0` on the left with `build 8f3c1a2` on the right. There is **no application-version field** — the only version shown is node-healthz's own, as a provenance stamp. All identity values are HTML-escaped before rendering.
 
 ## Why node-healthz
 

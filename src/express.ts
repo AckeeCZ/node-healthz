@@ -36,12 +36,7 @@ export function middleware<Req extends Request, Res extends Response>(
       if (!match(req)) {
         return next()
       }
-      const health = transformResult(
-        await check({
-          checks: option?.checks,
-          timeout: option?.timeout,
-        }),
-      )
+      const health = transformResult(await check(option))
 
       res.status(status(health))
       if (req.header('accept')?.includes('html')) {

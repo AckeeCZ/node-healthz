@@ -6,6 +6,7 @@ import {
   Result,
   Status,
 } from './healthz'
+import { libVersion } from './version'
 
 const escapeHtml = (value: string): string =>
   value
@@ -30,6 +31,7 @@ const style = `
     .hero h1{margin:0;font-size:1.55rem;font-weight:800;letter-spacing:-.02em;position:relative}
     .hero .sub{margin-top:.3rem;font-size:.84rem;opacity:.85;font-weight:500;position:relative}
     .glyphline{font-size:2rem;margin-bottom:.6rem;position:relative}
+    .hero .svc{position:relative;font-size:.64rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.82;margin-bottom:.7rem}
     .panel{display:flex;margin:-2.4rem 1.1rem .4rem;background:#fff;border-radius:16px;box-shadow:0 10px 30px -10px rgba(2,6,23,.18),0 1px 2px rgba(2,6,23,.05);position:relative;border:1px solid rgba(2,6,23,.04)}
     .panel .cell{flex:1;text-align:center;padding:.85rem .4rem}
     .panel .cell+.cell{border-left:1px solid #f1f5f9}
@@ -57,7 +59,8 @@ const style = `
     .lat.fast small{color:#10b981}.lat.mid small{color:#d97706}.lat.slow small{color:#e11d48}
     .row.fail{border-left-color:#e11d48;background:#fffbfb}
     .row.tout{border-left-color:#d6d3d1;background:#fcfcfb}
-    .foot{padding:.75rem 1.7rem .9rem;border-top:1px solid #f4f3f1;font-size:.7rem;color:#cbd5e1;font-weight:500;display:flex;justify-content:space-between}`
+    .foot{padding:.75rem 1.7rem .9rem;border-top:1px solid #f4f3f1;font-size:.7rem;color:#cbd5e1;font-weight:500;display:flex;justify-content:space-between}
+    .foot .right{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.66rem;letter-spacing:.03em}`
 
 const html = (body: string): string => {
   return `<!DOCTYPE html>
@@ -98,7 +101,11 @@ const hero = (result: Result): string => {
     : degraded
       ? 'Operational with issues'
       : 'All systems operational'
+  const svc =
+    escapeHtml(result.appName) +
+    (result.envName ? ` · ${escapeHtml(result.envName)}` : '')
   return `      <div class="hero ${tone}">
+        <div class="svc">${svc}</div>
         <div class="glyphline">${glyph}</div>
         <h1>${headline}</h1>
         <div class="sub">${sub}</div>
@@ -173,11 +180,15 @@ const rows = (checks: CheckResult[]): string => {
       </div>`
 }
 
-const foot = (): string =>
-  '      <div class="foot"><span>node-healthz</span></div>'
+const foot = (result: Result): string => {
+  const build = result.buildVer
+    ? `<span class="right">build ${escapeHtml(result.buildVer)}</span>`
+    : ''
+  return `      <div class="foot"><span>node-healthz · v${libVersion}</span>${build}</div>`
+}
 
 const serializeResult = (result: Result) => {
-  return html([hero(result), rows(result.checks), foot()].join('\n'))
+  return html([hero(result), rows(result.checks), foot(result)].join('\n'))
 }
 
 export const serializeHtml = {

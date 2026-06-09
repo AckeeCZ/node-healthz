@@ -4,6 +4,7 @@ export {
   CheckResult,
   Config,
   Healthz,
+  Identity,
   Option,
   Status,
   Result,

@@ -7,7 +7,26 @@ export enum Status {
   Unhealthy,
 }
 
-export interface Config {
+export interface Identity {
+  /**
+   * Human-readable service name. Defaults to `'app'` when not provided, so it
+   * is always rendered.
+   */
+  appName?: string
+  /**
+   * Deployment environment (e.g. `production`). Omitted entirely when unset.
+   */
+  envName?: string
+  /**
+   * Deployed build identifier — a version, tag, or commit SHA. Omitted
+   * entirely when unset.
+   */
+  buildVer?: string
+}
+
+type ResolvedIdentity = Identity & { appName: string }
+
+export interface Config extends ResolvedIdentity {
   checks: Array<{
     id: string
     required: boolean
@@ -19,7 +38,7 @@ export interface Config {
   timeout: number
 }
 
-export interface Result {
+export interface Result extends ResolvedIdentity {
   status: Status
   checks: CheckResult[]
 }
@@ -43,7 +62,7 @@ export interface CheckResult {
   latencyStatus: LatencyStatus
 }
 
-export interface Option {
+export interface Option extends Identity {
   /**
    * Array of health checks.
    */
@@ -104,6 +123,9 @@ export function createConfig(option?: Option): Config {
         timeout: x.timeout ?? timeout,
       })) ?? [],
     timeout,
+    appName: option?.appName ?? 'app',
+    envName: option?.envName,
+    buildVer: option?.buildVer,
   }
 }
 
@@ -148,6 +170,9 @@ async function checkForConfig(config: Config): Promise<Result> {
     )
       ? Status.Unhealthy
       : Status.Healthy,
+    appName: config.appName,
+    envName: config.envName,
+    buildVer: config.buildVer,
     checks: config.checks.map((x, i) => ({
       id: x.id,
       status: results[i].status,

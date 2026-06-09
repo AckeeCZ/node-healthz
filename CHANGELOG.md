@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- JSON output is now additive: even with no identity options, responses now include `version` (node-healthz's own) and `appName` (defaulting to `'app'`). Existing fields are unchanged, but the default payload is no longer byte-identical to prior versions
 - HTML dashboard: a new amber "Operational with issues" hero distinguishes a healthy service with failing optional checks from all-green; JSON output and HTTP status are unchanged (still healthy/200)
 - HTML dashboard: failing checks reveal their full output in a CSS-only hover bubble; masked checks show "Check failed" with a `[MASKED]` bubble instead of the literal `<masked>` text
 - HTML dashboard now opens with a full-bleed gradient status hero (green when healthy, red when unhealthy) and an overlapping stats panel showing passing / failing / slowest-check counts, replacing the lone status glyph. When an optional check fails the hero stays green but the sub-line reports the real count (e.g. "3 of 4 checks passing") so the headline never contradicts the numbers. No API change; the document stays self-contained (single inline `<style>`, no scripts, no network)
@@ -12,6 +13,8 @@
 - HTML dashboard is now a single self-contained document — inline CSS and inline SVG glyphs replace the Bootstrap 5 + bootstrap-icons CDN `<link>`s, so it renders correctly air-gapped, offline, and under `default-src 'self'` CSP. No network requests, no API change
 
 ### Added
+- Optional flat identity fields on `express()` / `check()`: `appName` (defaults to `'app'`), `envName`, and `buildVer`. They surface in both the JSON envelope and the HTML dashboard (hero eyebrow + footer build tag). All identity values are HTML-escaped before rendering
+- Automatic node-healthz version stamp: the library's own version is emitted as `version` in JSON and as `node-healthz · v{version}` in the dashboard footer. Injected at build time via esbuild `--define`, with a `package.json` fallback
 - Exported `MASKED` constant — the placeholder string (`'<masked>'`) used as the `output` of masked checks
 - Optional per-check `timeout` that overrides the top-level `timeout` (falls back to the global, then the 5s default)
 - Claude Code project config (CLAUDE.md, permission allowlist, release + demo skills)
