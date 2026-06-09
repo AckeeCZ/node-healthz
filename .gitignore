@@ -2,3 +2,4 @@ node_modules
 dist
 .pnpm-store
 .claude/scheduled_tasks.lock
+.claude/mockups/
