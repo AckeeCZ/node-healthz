@@ -1,10 +1,9 @@
-import { check, Option, Result } from './healthz'
-import { htmlResult, jsonResult, resultStatusCode } from './http'
+import { check, Result } from './healthz'
+import { HandlerOption } from './fetch'
+import { jsonResult, negotiate, resultStatusCode, serialize } from './http'
 
 /** `Option` plus `path` and `transformResult`, for `express()`. */
-export interface ExpressOption extends Option {
-  /** Rewrites the result before it is serialized and its status code chosen. */
-  transformResult?: (result: Result) => Result
+export interface ExpressOption extends HandlerOption {
   /**
    * Pathname on which the healthz should be accessible.
    *
@@ -44,14 +43,16 @@ export function middleware<Req extends Request, Res extends Response>(
         return next()
       }
       const health = transformResult(await check(option))
-
+      const format = negotiate(req.header('accept'))
       res.status(resultStatusCode(health))
-      if (req.header('accept')?.includes('html')) {
-        res.type('html')
-        res.end(htmlResult(health))
-      } else {
+      if (format === 'json') {
+        // res.json keeps Express's own JSON handling (ETag included).
         res.json(jsonResult(health))
+        return
       }
+      const { contentType, body } = serialize(health, format)
+      res.type(contentType)
+      res.end(body)
     } catch (error) {
       next(error)
     }

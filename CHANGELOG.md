@@ -14,6 +14,9 @@ entries, see the changelog section in `CLAUDE.md`.
 - Export `LatencyStatus` and named types `Check`, `ExpressOption` and `JsonResult`
 - Add JSDoc with examples to exported functions and types
 - Accept sync check `fn` that returns any value or throws
+- Add `handler()` for Fetch API runtimes like Hono, Bun, Deno and Next.js
+- Add `response()` that serializes result to Fetch `Response`
+- Export `HandlerOption` and `FetchRequest` types
 
 ### Changed
 - Add `version` and `appName` to default JSON output
@@ -53,6 +56,8 @@ entries, see the changelog section in `CLAUDE.md`.
 - Raise TypeScript target to ES2022
 - Replace README dashboard screenshot and add scenario that renders it
 - Remove unused `html-preview.png`
+- Share content negotiation between Express and Fetch adapters
+- Add Fetch API demo
 - Upgrade dev dependency express to 4.22.3 to fix `pnpm audit` advisories
 
 ## [2.1.0] 2026-02-10

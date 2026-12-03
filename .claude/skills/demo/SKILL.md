@@ -14,6 +14,8 @@ Demos import from `dist/`, so always build first.
 5. Timeout behavior: `curl -s 'http://localhost:46461/healthz?timeout=5'` — required check times out → HTTP 500, `status: "NOT_OK"`.
 6. Kill the demo process when done.
 
+For the Fetch API path, run `PORT=46462 pnpm exec ts-node demo/fetch.ts` and repeat steps 3–4 against port 46462.
+
 To eyeball every dashboard state, `pnpm exec ts-node demo/scenarios.ts` writes HTML files to `/tmp/claude-node-healthz/`; `8-readme.html` is the source of `asset/dashboard.png` (headless Chrome, light theme, 2× scale, 560×360 window).
 
 For core-only changes (no middleware), `demo/express.ts` exercises `check()` + `status`/`json`/`html` helpers directly.

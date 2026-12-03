@@ -74,3 +74,24 @@ export function htmlResult(result: Result): string {
 export function resultStatusCode(result: Result): 200 | 500 {
   return result.status === Status.Healthy ? 200 : 500
 }
+
+export type Format = 'html' | 'json'
+
+export function negotiate(accept: string | null | undefined): Format {
+  return accept?.includes('html') ? 'html' : 'json'
+}
+
+export const contentType: Record<Format, string> = {
+  html: 'text/html; charset=utf-8',
+  json: 'application/json; charset=utf-8',
+}
+
+export function serialize(result: Result, format: Format) {
+  const body =
+    format === 'html' ? htmlResult(result) : JSON.stringify(jsonResult(result))
+  return {
+    status: resultStatusCode(result),
+    contentType: contentType[format],
+    body,
+  }
+}

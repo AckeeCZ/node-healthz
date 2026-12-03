@@ -1,7 +1,13 @@
 import test, { describe } from 'node:test'
 import { deepEqual, equal, ok } from 'node:assert'
 import * as healthz from './index'
-import type { Check, ExpressOption, JsonResult, Option } from './index'
+import type {
+  Check,
+  ExpressOption,
+  HandlerOption,
+  JsonResult,
+  Option,
+} from './index'
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
@@ -18,8 +24,10 @@ describe('public exports', () => {
       'Status',
       'check',
       'express',
+      'handler',
       'html',
       'json',
+      'response',
       'status',
     ])
     equal(healthz.MASKED, '<masked>')
@@ -36,6 +44,9 @@ describe('public exports', () => {
     expectType<Equal<Check, NonNullable<Option['checks']>[number]>>()
     expectType<
       Equal<ExpressOption, NonNullable<Parameters<typeof healthz.express>[0]>>
+    >()
+    expectType<
+      Equal<HandlerOption, NonNullable<Parameters<typeof healthz.handler>[0]>>
     >()
     expectType<Equal<JsonResult, ReturnType<typeof healthz.json>>>()
 

@@ -6,7 +6,7 @@
 
 The maintained, zero-dependency, TypeScript-first health check for Node.js, with a browser dashboard built in.
 
-One endpoint returns JSON to your probes and monitors, and a human-friendly dashboard to your browser. The dashboard is self-contained (inline CSS and SVG, no JS, no CDN), so it renders offline, on an air-gapped box, and under a `default-src 'self'` CSP, and it follows the viewer's light or dark preference. Failure reasons show inline on each check row, with the full unmasked output in a hover tip. It also tells degraded (healthy, but with a failing optional check) apart from all-green, while the JSON output and status code stay the same (healthy/200).
+One endpoint returns JSON to your probes and monitors, and a human-friendly dashboard to your browser. The dashboard is self-contained (inline CSS and SVG, no JS, no CDN), so it renders offline, on an air-gapped box, and under a `default-src 'self'` CSP, and it follows the viewer's light or dark preference. Failure reasons show inline on each check row, with the full unmasked output in a hover tip. It also tells degraded (healthy, but with a failing optional check) apart from all-green, while the JSON output and status code stay the same (healthy/200). Express, Hono, Bun, Deno and Next.js are supported out of the box.
 
 ![node-healthz HTML dashboard](./asset/dashboard.png "node-healthz HTML dashboard")
 
@@ -98,7 +98,7 @@ In the dashboard, the identity appears in the page title and a one-line footer: 
 | HTML dashboard        | ✅           | ❌                 | ❌                  | ❌          |
 | Latency tiers         | ✅           | ❌                 | ❌                  | ❌          |
 | Masking by default    | ✅           | ❌                 | ❌                  | ❌          |
-| Framework integration | any (or none) | NestJS only       | bare `http.Server`  | own HTTP server |
+| Framework integration | Express, Fetch API (Hono, Bun, Deno, Next.js), or none | NestJS only | bare `http.Server` | own HTTP server |
 
 [@nestjs/terminus]: https://www.npmjs.com/package/@nestjs/terminus
 [@godaddy/terminus]: https://www.npmjs.com/package/@godaddy/terminus
@@ -161,6 +161,31 @@ healthz.express({
 
 `fn` may be sync or async. Only a throw or a rejection marks a check `ERROR`; any returned value, `false` included, is `OK`. A timeout cannot interrupt synchronous work that blocks the event loop, so keep sync checks to cheap in-memory reads.
 
+### Fetch API: Hono, Bun, Deno, Next.js
+
+`handler(option)` takes the same options as `express()` except `path`, and returns `(request: Request) => Promise<Response>`. It answers every request it gets, so route it with your framework.
+
+```ts
+// Hono
+const health = healthz.handler({ checks })
+app.get('/healthz', (c) => health(c.req.raw))
+
+// Bun.serve (Deno.serve is the same)
+Bun.serve({
+  fetch: (request) =>
+    new URL(request.url).pathname === '/healthz'
+      ? health(request)
+      : new Response('Not found', { status: 404 }),
+})
+
+// Next.js, app/healthz/route.ts
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+export const GET = healthz.handler({ checks })
+```
+
+The low-level form is `response(result, request?)`, which returns a `Response` for a result you produced with `check()`. Negotiation is the same as in the Express middleware: HTML when `Accept` contains `html`, JSON otherwise or without a request. The return type is the global `Response`, which comes from `@types/node`, the DOM lib, or your runtime's types.
+
 ### Framework-agnostic core (no Express): you own the transport
 
 ```ts
@@ -194,7 +219,7 @@ Precedence per check: `check.timeout` → top-level `timeout` → `5000`. A chec
 
 ## TypeScript
 
-Besides `Option`, `Result` and `CheckResult`, the package exports `Check` (one entry of `checks`), `ExpressOption`, `JsonResult` (the `json()` body, with literal `status` unions), `LatencyStatus` and `MASKED`.
+Besides `Option`, `Result` and `CheckResult`, the package exports `Check` (one entry of `checks`), `ExpressOption`, `HandlerOption`, `JsonResult` (the `json()` body, with literal `status` unions), `LatencyStatus` and `MASKED`.
 
 ```ts
 import * as healthz from 'node-healthz'
@@ -218,3 +243,4 @@ const option: ExpressOption = {
 
 - [How to use as ExpressJS middleware](./demo/express-mw.ts)
 - [How to use Core with ExpressJS](./demo/express.ts)
+- [How to use the Fetch API handler](./demo/fetch.ts)
