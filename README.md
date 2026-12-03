@@ -186,6 +186,25 @@ export const GET = healthz.handler({ checks })
 
 The low-level form is `response(result, request?)`, which returns a `Response` for a result you produced with `check()`. Negotiation is the same as in the Express middleware: HTML when `Accept` contains `html`, JSON otherwise or without a request. The return type is the global `Response`, which comes from `@types/node`, the DOM lib, or your runtime's types.
 
+### `application/health+json`
+
+Ask for `Accept: application/health+json` and the endpoint answers in the shape of the IETF draft "Health Check Response Format for HTTP APIs" (draft-inadarei), which some gateways and monitoring agents read. The draft is expired and the media type is unregistered; node-healthz supports the shape for interoperability. The default JSON is unchanged.
+
+```sh
+$ curl -s -H 'Accept: application/health+json' http://localhost:3000/healthz
+{
+  "status": "pass",
+  "checks": {
+    "PostgreSQL:responseTime": [
+      { "componentType": "component", "observedValue": 12, "observedUnit": "ms",
+        "status": "pass", "time": "2026-12-03T10:00:00.000Z" }
+    ]
+  }
+}
+```
+
+The top-level status mirrors the report (`pass`/`fail`, no `warn`). A failed check carries `output` only when its output is not masked. Keys are `<id>:responseTime`, so avoid `:` in check ids when using this format. Outside the middleware, `healthJson(result)` returns the same body.
+
 ### Framework-agnostic core (no Express): you own the transport
 
 ```ts
@@ -219,7 +238,7 @@ Precedence per check: `check.timeout` → top-level `timeout` → `5000`. A chec
 
 ## TypeScript
 
-Besides `Option`, `Result` and `CheckResult`, the package exports `Check` (one entry of `checks`), `ExpressOption`, `HandlerOption`, `JsonResult` (the `json()` body, with literal `status` unions), `LatencyStatus` and `MASKED`.
+Besides `Option`, `Result` and `CheckResult`, the package exports `Check` (one entry of `checks`), `ExpressOption`, `HandlerOption`, `JsonResult` (the `json()` body, with literal `status` unions), `HealthJsonResult`, `LatencyStatus` and `MASKED`.
 
 ```ts
 import * as healthz from 'node-healthz'

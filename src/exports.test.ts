@@ -5,6 +5,7 @@ import type {
   Check,
   ExpressOption,
   HandlerOption,
+  HealthJsonResult,
   JsonResult,
   Option,
 } from './index'
@@ -25,6 +26,7 @@ describe('public exports', () => {
       'check',
       'express',
       'handler',
+      'healthJson',
       'html',
       'json',
       'response',
@@ -49,8 +51,9 @@ describe('public exports', () => {
       Equal<HandlerOption, NonNullable<Parameters<typeof healthz.handler>[0]>>
     >()
     expectType<Equal<JsonResult, ReturnType<typeof healthz.json>>>()
+    expectType<Equal<HealthJsonResult, ReturnType<typeof healthz.healthJson>>>()
 
-    const check: Check = { id: 'a', fn: async () => 'ok' }
+    const check: Check = { id: 'a', fn: () => 'ok' }
     const option: ExpressOption = {
       path: '/readyz',
       checks: [check],

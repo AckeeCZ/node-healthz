@@ -12,8 +12,8 @@ export interface HandlerOption extends Option {
 
 /**
  * Serializes a `Result` to a Fetch `Response`: HTML when `Accept` contains
- * `html`, JSON otherwise or when no request is given. Status 200 when
- * healthy, 500 otherwise.
+ * `html`, `application/health+json` when asked for, JSON otherwise or when no
+ * request is given. Status 200 when healthy, 500 otherwise.
  *
  * @example
  * return response(await check({ checks }), request)

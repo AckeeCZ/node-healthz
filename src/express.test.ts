@@ -135,6 +135,26 @@ describe('Express integration', () => {
       cause: { name: 'Error', message: 'inner' },
     })
   })
+  test('health+json wins over html', async () => {
+    const option = { checks: [{ id: 'a', fn: () => 1 }] }
+    for (const accept of [
+      'application/health+json',
+      'text/html, application/health+json',
+    ]) {
+      const { response, body } = await serve(option, accept)
+      equal(response.status, 200)
+      ok(
+        response.headers
+          .get('content-type')
+          ?.includes('application/health+json'),
+      )
+      const json = JSON.parse(body)
+      equal(json.status, 'pass')
+      ok(json.checks['a:responseTime'])
+    }
+    const { body } = await serve(option)
+    equal(JSON.parse(body).status, 'OK')
+  })
   test('Browsers get the dashboard', async () => {
     const { response, body } = await serve({ checks: [] }, 'text/html')
     equal(response.headers.get('content-type'), 'text/html; charset=utf-8')

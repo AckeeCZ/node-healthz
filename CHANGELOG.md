@@ -17,6 +17,8 @@ entries, see the changelog section in `CLAUDE.md`.
 - Add `handler()` for Fetch API runtimes like Hono, Bun, Deno and Next.js
 - Add `response()` that serializes result to Fetch `Response`
 - Export `HandlerOption` and `FetchRequest` types
+- Serve `application/health+json` when request sends matching `Accept` header
+- Add `healthJson()` serializer and `HealthJsonResult` type
 
 ### Changed
 - Add `version` and `appName` to default JSON output

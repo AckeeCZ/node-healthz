@@ -31,11 +31,12 @@ const browser =
   'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
 
 describe('negotiate', () => {
-  test('JSON unless html is asked for', () => {
+  test('JSON unless html or health+json is asked for', () => {
     for (const accept of [undefined, null, '*/*', 'application/json'])
       equal(negotiate(accept), 'json')
     equal(negotiate(browser), 'html')
     equal(negotiate('text/html;q=0.1, application/json'), 'html')
+    equal(negotiate('text/html, application/health+json'), 'health+json')
   })
 })
 
@@ -50,6 +51,15 @@ describe('response', () => {
     const res = response(healthy, accepting('text/html'))
     equal(res.headers.get('content-type'), 'text/html; charset=utf-8')
     equal(await res.text(), htmlResult(healthy))
+  })
+  test('health+json on request', async () => {
+    const res = response(unhealthy, accepting('application/health+json'))
+    equal(res.status, 500)
+    equal(
+      res.headers.get('content-type'),
+      'application/health+json; charset=utf-8',
+    )
+    equal((await res.json()).status, 'fail')
   })
   test('Unhealthy is 500 in every format', () => {
     for (const accept of ['application/json', 'text/html'])
@@ -107,6 +117,7 @@ describe('handler', () => {
         'application/json',
         browser,
         'text/html;q=0.1, application/json',
+        'application/health+json',
       ]) {
         const viaExpress = await fetch(url, { headers: { accept } })
         const viaFetch = await handler(option)(accepting(accept))
