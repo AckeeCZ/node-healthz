@@ -125,20 +125,16 @@ describe('healthz', () => {
     )
     const result = await check({
       checks: [
+        { id: 'low', fn: async () => undefined, latencyLevents: [1_000, 5_000] },
         {
-          id: 'check',
-          fn: () => new Promise((resolve) => setTimeout(resolve, 10)),
-          latencyLevents: [20, 120],
+          id: 'medium',
+          fn: () => new Promise((resolve) => setTimeout(resolve, 50)),
+          latencyLevents: [20, 5_000],
         },
         {
-          id: 'check',
-          fn: () => new Promise((resolve) => setTimeout(resolve, 100)),
-          latencyLevents: [20, 120],
-        },
-        {
-          id: 'check',
-          fn: () => new Promise((resolve) => setTimeout(resolve, 200)),
-          latencyLevents: [20, 120],
+          id: 'high',
+          fn: () => new Promise((resolve) => setTimeout(resolve, 50)),
+          latencyLevents: [10, 20],
         },
       ],
     })
