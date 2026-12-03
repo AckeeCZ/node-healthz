@@ -5,14 +5,14 @@ import * as healthz from '../dist/index'
 const outDir = '/tmp/claude-node-healthz'
 mkdirSync(outDir, { recursive: true })
 
-const wait =
-  (ms: number, fail?: string) =>
-  () =>
-    new Promise<void>((resolve, reject) =>
-      setTimeout(() => (fail ? reject(new Error(fail)) : resolve()), ms),
-    )
+const wait = (ms: number, fail?: string) => () =>
+  new Promise<void>((resolve, reject) =>
+    setTimeout(() => (fail ? reject(new Error(fail)) : resolve()), ms),
+  )
 
-type Checks = NonNullable<NonNullable<Parameters<typeof healthz.check>[0]>['checks']>
+type Checks = NonNullable<
+  NonNullable<Parameters<typeof healthz.check>[0]>['checks']
+>
 type Check = Checks[number]
 
 const scenarios: Array<{
@@ -116,9 +116,41 @@ const scenarios: Array<{
   },
 ]
 
+const refused = (address: string) =>
+  Object.assign(new Error(`connect ECONNREFUSED ${address}`), {
+    code: 'ECONNREFUSED',
+    errno: -61,
+    syscall: 'connect',
+  })
+
+scenarios.push({
+  name: '8-readme',
+  checks: [
+    {
+      id: 'postgres',
+      required: true,
+      maskOutput: false,
+      fn: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 31))
+        throw refused('10.0.0.12:5432')
+      },
+    },
+    { id: 'redis', required: true, fn: wait(5) },
+    { id: 'pubsub', fn: wait(102) },
+    {
+      id: 'payments-gateway',
+      fn: wait(600, 'upstream 502'),
+      latencyLevents: [100, 500],
+    },
+  ],
+})
+
 const run = async () => {
   for (const s of scenarios) {
     const result = await healthz.check({
+      appName: 'orders-api',
+      envName: 'production',
+      buildVer: '4f2a9c1',
       checks: s.checks,
       timeout: s.timeout,
     })

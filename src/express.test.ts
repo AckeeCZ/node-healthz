@@ -1,7 +1,7 @@
 import test, { describe } from 'node:test'
 import express from 'express'
 import { middleware } from './express'
-import { deepEqual, equal } from 'node:assert'
+import { deepEqual, equal, ok } from 'node:assert'
 import { Result } from './healthz'
 import { AddressInfo } from 'node:net'
 
@@ -134,5 +134,10 @@ describe('Express integration', () => {
       message: 'boom',
       cause: { name: 'Error', message: 'inner' },
     })
+  })
+  test('Browsers get the dashboard', async () => {
+    const { response, body } = await serve({ checks: [] }, 'text/html')
+    equal(response.headers.get('content-type'), 'text/html; charset=utf-8')
+    ok(body.includes('<h1>All systems go</h1>'))
   })
 })

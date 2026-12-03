@@ -6,7 +6,7 @@
 
 The maintained, zero-dependency, TypeScript-first health check for Node.js, with a browser dashboard built in.
 
-One endpoint returns JSON to your probes and monitors, and a human-friendly dashboard to your browser. The dashboard is self-contained (inline CSS, no JS, no CDN), so it renders offline, on an air-gapped box, and under a `default-src 'self'` CSP. Failure reasons show inline on each check row, with the full unmasked output in a hover bubble. It also tells degraded (healthy, but with a failing optional check) apart from all-green, while the JSON output and status code stay the same (healthy/200).
+One endpoint returns JSON to your probes and monitors, and a human-friendly dashboard to your browser. The dashboard is self-contained (inline CSS and SVG, no JS, no CDN), so it renders offline, on an air-gapped box, and under a `default-src 'self'` CSP, and it follows the viewer's light or dark preference. Failure reasons show inline on each check row, with the full unmasked output in a hover tip. It also tells degraded (healthy, but with a failing optional check) apart from all-green, while the JSON output and status code stay the same (healthy/200).
 
 ![node-healthz HTML dashboard](./asset/dashboard.png "node-healthz HTML dashboard")
 
@@ -86,7 +86,7 @@ They surface in both outputs. In JSON, `appName` is always present and `envName`
 }
 ```
 
-In the dashboard, the identity becomes an eyebrow above the status hero (`CHECKOUT-API · PRODUCTION`) and a footer that reads `node-healthz · v2.1.0` on the left with `build 8f3c1a2` on the right. There is **no application-version field** — the only version shown is node-healthz's own, as a provenance stamp. All identity values are HTML-escaped before rendering.
+In the dashboard, the identity appears in the page title and a one-line footer: `checkout-api · production · build 8f3c1a2 · node-healthz 2.1.0`. There is no application-version field. The only version shown is node-healthz's own, as a provenance stamp. All identity values are HTML-escaped.
 
 ## Why node-healthz
 

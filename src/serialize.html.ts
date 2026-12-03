@@ -17,181 +17,168 @@ const escapeHtml = (value: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
 
-// Canonical design: A3 Immersive hero × Porcelain rows
-// (.claude/mockups/dashboard-final.html). Single inline <style>, no JS,
-// no external URLs.
-const style = `
-    *{box-sizing:border-box}
-    body{margin:0;padding:0 1rem;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:#e9ecf1;color:#1e293b;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum"}
-    .card{max-width:520px;margin:3rem auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(2,6,23,.04),0 12px 40px -8px rgba(2,6,23,.14);border:1px solid rgba(2,6,23,.05)}
-    .hero{padding:2.2rem 1.6rem 3.6rem;text-align:center;color:#fff;position:relative;overflow:hidden}
-    .hero::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.25),transparent 60%);top:-200px;right:-120px}
-    .hero.ok{background:linear-gradient(150deg,#10b981 0%,#047857 70%,#065f46 100%)}
-    .hero.warn{background:linear-gradient(150deg,#fbbf24 0%,#d97706 70%,#b45309 100%)}
-    .hero.bad{background:linear-gradient(150deg,#f43f5e 0%,#be123c 70%,#9f1239 100%)}
-    .hero h1{margin:0;font-size:1.55rem;font-weight:800;letter-spacing:-.02em;position:relative}
-    .hero .sub{margin-top:.3rem;font-size:.84rem;opacity:.85;font-weight:500;position:relative}
-    .glyphline{font-size:2rem;margin-bottom:.6rem;position:relative}
-    .hero .svc{position:relative;font-size:.64rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.82;margin-bottom:.7rem}
-    .panel{display:flex;margin:-2.4rem 1.1rem .4rem;background:#fff;border-radius:16px;box-shadow:0 10px 30px -10px rgba(2,6,23,.18),0 1px 2px rgba(2,6,23,.05);position:relative;border:1px solid rgba(2,6,23,.04)}
-    .panel .cell{flex:1;text-align:center;padding:.85rem .4rem}
-    .panel .cell+.cell{border-left:1px solid #f1f5f9}
-    .panel b{display:block;font-size:1.2rem;font-weight:800;letter-spacing:-.02em}
-    .panel b.g{color:#059669}.panel b.r{color:#e11d48}.panel b.y{color:#d97706}.panel b.n{color:#334155}
-    .panel span{font-size:.66rem;text-transform:uppercase;letter-spacing:.12em;color:#94a3b8;font-weight:700}
-    .rows{padding:.3rem 0}
-    .row{display:flex;align-items:center;gap:1rem;padding:.85rem 1.7rem;border-left:3px solid transparent}
-    .row+.row{border-top:1px solid #f4f3f1}
-    .mark{flex:none;font-size:.95rem;width:1.2rem;text-align:center}
-    .mark.ok{color:#10b981}.mark.bad{color:#e11d48}.mark.to{color:#a3a8b4}
-    .meta{flex:1;min-width:0}
-    .name{font-weight:600;font-size:.93rem;letter-spacing:-.01em}
-    .kind{display:inline-block;margin-left:.55rem;font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a3a8b4;border:1px solid #e9e8e5;border-radius:4px;padding:.1em .45em;vertical-align:.12em}
-    .reason{margin-top:.25rem;font-size:.78rem;font-weight:500;color:#be123c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .reason.to{color:#94a3b8}
-    .tip{position:relative;cursor:help}
-    .tip:hover::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + .45rem);z-index:10;width:320px;max-width:70vw;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.7rem;font-weight:400;line-height:1.5;color:#fdf2f4;background:#3f1722;border-radius:8px;padding:.55rem .7rem;white-space:pre-wrap;word-break:break-word;box-shadow:0 8px 24px -6px rgba(2,6,23,.35)}
-    .tip:hover::before{content:"";position:absolute;left:1rem;bottom:calc(100% - .05rem);border:.45rem solid transparent;border-top-color:#3f1722;z-index:10}
-    .reason.full{overflow:visible;white-space:normal}
-    .reason.full .clip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px dashed #d4a5ae}
-    .reason .u{display:inline-block;border-bottom:1px dashed #d4a5ae}
-    .lat{flex:none;text-align:right;font-size:.85rem;font-weight:600;font-variant-numeric:tabular-nums;color:#57534e}
-    .lat small{display:block;font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-    .lat.fast small{color:#10b981}.lat.mid small{color:#d97706}.lat.slow small{color:#e11d48}
-    .row.fail{border-left-color:#e11d48;background:#fffbfb}
-    .row.tout{border-left-color:#d6d3d1;background:#fcfcfb}
-    .foot{padding:.75rem 1.7rem .9rem;border-top:1px solid #f4f3f1;font-size:.7rem;color:#cbd5e1;font-weight:500;display:flex;justify-content:space-between}
-    .foot .right{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.66rem;letter-spacing:.03em}`
+// One inline <style>, no JS, no external URLs: the page must render under
+// a `default-src 'self'` CSP.
+const style = `*{box-sizing:border-box}
+:root{--bg:#fff;--fg:#0A0A0F;--fg2:#6B6B74;--muted:#A6A6AE;--line:#E6E6E1;--bad:#E0115F;--slow:#C26A00;--tip-bg:#0C0E26;--tip-fg:#E7E8F6;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0C0E26;--fg:#E7E8F6;--fg2:#9396B8;--muted:#5C5F88;--line:#1D2147;--bad:#FF4FA3;--slow:#FFB547;--tip-bg:#E7E8F6;--tip-fg:#0C0E26}}
+body{margin:0;padding:48px 24px 32px;background:var(--bg);color:var(--fg);font:14px/1.5 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:460px;margin:0 auto}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+.head .state{flex:none;width:48px;height:48px;display:block}
+h1{margin:0;font-size:18px;line-height:1.25;font-weight:600;letter-spacing:-.015em}
+.sum{font-size:13px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:baseline;gap:10px;padding:6px 0}
+.meta{flex:1;min-width:0}
+.name{font-weight:500}
+.opt{margin-left:6px;font-size:12px;color:var(--muted)}
+.row.bad .name{color:var(--bad)}
+.g{width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.why{font:12px/1.45 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.why b{font:600 12px/1 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;color:var(--bad);margin-right:4px}
+.tip{position:relative;cursor:help;display:inline-block;max-width:calc(100% - 52px);vertical-align:bottom}
+.tip span{display:block;overflow:hidden;text-overflow:ellipsis;text-decoration:underline dotted;text-underline-offset:3px}
+.tip:hover::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 6px);z-index:10;width:300px;max-width:70vw;font:12px/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--tip-fg);background:var(--tip-bg);border-radius:6px;padding:8px 10px;white-space:pre-wrap;word-break:break-word}
+.lat{flex:none;font:12.5px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--fg2);font-variant-numeric:tabular-nums}
+.lat.medium,.lat.high{color:var(--slow)}
+.tier{font:11px/1 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;margin-right:6px;color:var(--muted)}
+footer{margin-top:28px;font-size:11.5px;color:var(--muted)}`
 
-const html = (body: string): string => {
-  return `<!DOCTYPE html>
-  <html lang="en">
-  <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Service Status</title>
-      <style>${style}
-      </style>
-  </head>
-  <body>
-    <div class="card">
-${body}
-    </div>
-  </body>
-  </html>
-  `
+type State = 'ok' | 'warn' | 'bad'
+
+const icons: Record<State, string> = {
+  ok: '<svg class="state" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><circle cx="25.6" cy="25.4" r="19.5" fill="#CDD0DE"/><circle cx="24" cy="24" r="19.5" fill="#F7F7F9"/><circle cx="24" cy="24" r="16.2" fill="none" stroke="#E3E3EC" stroke-width=".7"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 24.5l5 5 10-11" stroke="#3E3FC4" stroke-width="5.6" transform="translate(.5 .6)"/><path d="M16.5 24.5l5 5 10-11" stroke="#5656EC" stroke-width="5.2"/></g></svg>',
+  warn: '<svg class="state" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><polygon points="24,7 41.5,38 6.5,38" transform="translate(1.6 1.4)" fill="#CDD0DE" stroke="#CDD0DE" stroke-width="7" stroke-linejoin="round"/><polygon points="24,7 41.5,38 6.5,38" fill="#F7F7F9" stroke="#F7F7F9" stroke-width="7" stroke-linejoin="round"/><g stroke-linecap="round"><path d="M24 17.5v9" stroke="#3E3FC4" stroke-width="5.2" transform="translate(.5 .6)"/><path d="M24 17.5v9" stroke="#5656EC" stroke-width="4.8"/></g><circle cx="24.5" cy="34.1" r="2.7" fill="#3E3FC4"/><circle cx="24" cy="33.5" r="2.6" fill="#5656EC"/></svg>',
+  bad: '<svg class="state" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><circle cx="25.6" cy="25.4" r="19.5" fill="#CDD0DE"/><circle cx="24" cy="24" r="19.5" fill="#F7F7F9"/><circle cx="24" cy="24" r="16.2" fill="none" stroke="#E3E3EC" stroke-width=".7"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 18l12 12M30 18L18 30" stroke="#3E3FC4" stroke-width="5.6" transform="translate(.5 .6)"/><path d="M18 18l12 12M30 18L18 30" stroke="#5656EC" stroke-width="5.2"/></g></svg>',
 }
 
-const hero = (result: Result): string => {
-  const healthy = result.status === Status.Healthy
+const headlines: Record<State, string> = {
+  ok: 'All systems go',
+  warn: 'Running, with issues',
+  bad: 'Service is down',
+}
+
+const glyphs = {
+  error:
+    '<svg class="g" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>',
+  timeout:
+    '<svg class="g" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M6 3.6V6l1.7 1.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>',
+}
+
+const ms = (value: number): string => `${value.toLocaleString('en-US')} ms`
+
+const passing = (result: Result): number =>
+  result.checks.filter((x) => x.status === CheckStatus.Ok).length
+
+const state = (result: Result): State => {
+  if (result.status !== Status.Healthy) return 'bad'
+  return passing(result) < result.checks.length ? 'warn' : 'ok'
+}
+
+// Literal codes: importing resultStatusCode from ./http would be circular.
+// A test pins them to status(result).
+const summary = (result: Result, current: State): string => {
   const total = result.checks.length
-  const passing = result.checks.filter(
-    (x) => x.status === CheckStatus.Ok,
-  ).length
-  const failing = total - passing
-  const degraded = healthy && failing > 0
-  const slowest = total ? Math.max(...result.checks.map((x) => x.latency)) : 0
-  const sub =
-    failing === 0
-      ? `${total} checks · all passing`
-      : `${failing} of ${total} checks failing`
-  const tone = !healthy ? 'bad' : degraded ? 'warn' : 'ok'
-  const glyph = !healthy ? '✕' : degraded ? '⚠' : '✓'
-  const headline = !healthy
-    ? 'Service unhealthy'
-    : degraded
-      ? 'Operational with issues'
-      : 'All systems operational'
-  const svc =
-    escapeHtml(result.appName) +
-    (result.envName ? ` · ${escapeHtml(result.envName)}` : '')
-  return `      <div class="hero ${tone}">
-        <div class="svc">${svc}</div>
-        <div class="glyphline">${glyph}</div>
-        <h1>${headline}</h1>
-        <div class="sub">${sub}</div>
-      </div>
-      <div class="panel">
-        <div class="cell"><b class="${passing > 0 ? 'g' : 'n'}">${passing}</b><span>passing</span></div>
-        <div class="cell"><b class="${failing > 0 ? (degraded ? 'y' : 'r') : 'n'}">${failing}</b><span>failing</span></div>
-        <div class="cell"><b class="${healthy ? 'n' : 'r'}">${slowest} ms</b><span>slowest</span></div>
-      </div>`
+  if (total === 0) return 'No checks configured'
+  const count = `${passing(result)} of ${total} checks passing`
+  if (current === 'ok') return count
+  return `${count} · HTTP ${current === 'bad' ? 500 : 200}`
 }
 
-const rowClass = (status: CheckStatus): string => {
-  if (status === CheckStatus.Error) return 'row fail'
-  if (status === CheckStatus.Timeout) return 'row tout'
-  return 'row'
-}
+const head = (result: Result, current: State): string => `  <div class="head">
+    ${icons[current]}
+    <div><h1>${headlines[current]}</h1><div class="sum">${summary(result, current)}</div></div>
+  </div>`
 
-const mark = (status: CheckStatus): string => {
-  if (status === CheckStatus.Error)
-    return '<span class="mark bad" aria-hidden="true">✕</span>'
-  if (status === CheckStatus.Timeout)
-    return '<span class="mark to" aria-hidden="true">⏱</span>'
-  return '<span class="mark ok" aria-hidden="true">✓</span>'
-}
+const firstLine = (text: string): string => text.split('\n', 1)[0]
 
-const errorReason = (output: string): string => {
-  if (output === '')
-    return `
-          <div class="reason">Check failed</div>`
+const failed = (output: unknown): string => {
   if (output === MASKED)
-    return `
-          <div class="reason full"><span class="u tip" data-tip="[MASKED]">Check failed</span></div>`
-  const escaped = escapeHtml(output)
-  return `
-          <div class="reason full tip" data-tip="${escaped}"><span class="clip">${escaped}</span></div>`
+    return '<b>Failed</b><span class="tip" data-tip="[MASKED]"><span>output masked</span></span>'
+  const text = outputText(output)
+  if (text === '') return '<b>Failed</b>'
+  return `<b>Failed</b><span class="tip" data-tip="${escapeHtml(text)}"><span>${escapeHtml(firstLine(text))}</span></span>`
 }
 
-const reason = (x: CheckResult): string => {
-  if (x.status === CheckStatus.Error)
-    return errorReason(outputText(x.output))
-  if (x.status === CheckStatus.Timeout) {
-    const text = Number.isFinite(x.latency)
-      ? `timed out after ${x.latency} ms`
-      : 'timed out'
-    return `
-          <div class="reason to">${text}</div>`
-  }
+const why = (x: CheckResult): string => {
+  if (x.status === CheckStatus.Error) return failed(x.output)
+  if (x.status === CheckStatus.Timeout)
+    return Number.isFinite(x.latency)
+      ? `<b>Timed out</b>after ${ms(x.latency)}`
+      : '<b>Timed out</b>'
   return ''
 }
 
-const latency = (status: LatencyStatus, ms: number): string => {
-  if (status === LatencyStatus.Low)
-    return `<div class="lat fast">${ms} ms<small>low</small></div>`
-  if (status === LatencyStatus.Medium)
-    return `<div class="lat mid">${ms} ms<small>medium</small></div>`
-  return `<div class="lat slow">${ms} ms<small>high</small></div>`
+const tiers: Record<LatencyStatus, string> = {
+  [LatencyStatus.Low]: 'low',
+  [LatencyStatus.Medium]: 'medium',
+  [LatencyStatus.High]: 'high',
+}
+
+const latency = (x: CheckResult): string => {
+  const tier = tiers[x.latencyStatus]
+  const label = tier === 'low' ? '' : `<span class="tier">${tier}</span>`
+  return `<span class="lat ${tier}">${label}${ms(x.latency)}</span>`
+}
+
+const glyph = (status: CheckStatus): string => {
+  if (status === CheckStatus.Error) return glyphs.error
+  if (status === CheckStatus.Timeout) return glyphs.timeout
+  return ''
 }
 
 const row = (x: CheckResult): string => {
-  return `<div class="${rowClass(x.status)}">
-        ${mark(x.status)}
-        <div class="meta">
-          <span class="name">${escapeHtml(x.id)}</span><span class="kind">${x.required ? 'Required' : 'Optional'}</span>${reason(x)}
-        </div>
-        ${latency(x.latencyStatus, x.latency)}
-      </div>`
+  const reason = why(x)
+  const opt = x.required ? '' : '<span class="opt">optional</span>'
+  const detail = reason ? `\n      <div class="why">${reason}</div>` : ''
+  return `  <div class="${x.status === CheckStatus.Ok ? 'row' : 'row bad'}">
+    <div class="meta"><span class="name">${glyph(x.status)}${escapeHtml(x.id)}</span>${opt}${detail}</div>
+    ${latency(x)}
+  </div>`
 }
 
-const rows = (checks: CheckResult[]): string => {
-  return `      <div class="rows">
-        ${checks.map(row).join('\n        ')}
-      </div>`
+const footer = (result: Result): string => {
+  const parts = [
+    result.appName,
+    result.envName,
+    result.buildVer && `build ${result.buildVer}`,
+  ].filter((x): x is string => Boolean(x))
+  parts.push(`node-healthz ${libVersion}`)
+  return `  <footer>${escapeHtml(parts.join(' · '))}</footer>`
 }
 
-const foot = (result: Result): string => {
-  const build = result.buildVer
-    ? `<span class="right">build ${escapeHtml(result.buildVer)}</span>`
-    : ''
-  return `      <div class="foot"><span>node-healthz · v${libVersion}</span>${build}</div>`
-}
+const title = (result: Result, current: State): string =>
+  [headlines[current], result.appName]
+    .filter(Boolean)
+    .map(escapeHtml)
+    .join(' · ')
 
-const serializeResult = (result: Result) => {
-  return html([hero(result), rows(result.checks), foot(result)].join('\n'))
+const page = (result: Result): string => {
+  const current = state(result)
+  const body = [
+    head(result, current),
+    ...result.checks.map(row),
+    footer(result),
+  ]
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${title(result, current)}</title>
+<style>
+${style}
+</style>
+</head>
+<body>
+<main>
+${body.join('\n')}
+</main>
+</body>
+</html>
+`
 }
 
 export const serializeHtml = {
-  result: serializeResult,
+  result: page,
 }

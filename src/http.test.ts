@@ -107,7 +107,7 @@ describe('http', () => {
       status: Status.Healthy,
       appName: 'app',
     })
-    equal(html.includes('class="hero ok"'), true)
+    equal(html.includes('<h1>All systems go</h1>'), true)
     equal(html.includes('<span class="name">a</span>'), true)
   })
   const withOutput = (output: unknown, status = CheckStatus.Error): Result => ({

@@ -2,6 +2,7 @@ import test, { describe } from 'node:test'
 import { equal, ok } from 'node:assert'
 import { serializeHtml } from './serialize.html'
 import { libVersion } from './version'
+import { resultStatusCode } from './http'
 import {
   CheckResult,
   CheckStatus,
@@ -78,143 +79,7 @@ describe('serialize.html', () => {
     ok(!html.includes('Tom &amp;amp; Jerry'))
     ok(html.includes('pre-encoded &amp;amp;'))
   })
-  test('Document is self-contained — no external URLs, links, or scripts', () => {
-    const html = serializeHtml.result(resultWith(checkResult({})))
-    ok(!html.includes('cdn.jsdelivr.net'))
-    ok(!html.includes('http://'))
-    ok(!html.includes('https://'))
-    ok(!html.includes('<link'))
-    ok(!html.includes('<script'))
-    ok(!html.includes('bi-'))
-    equal(html.split('<style>').length - 1, 1)
-  })
-  test('Healthy hero renders verdict, glyph, and all-passing sub-line', () => {
-    const html = serializeHtml.result(
-      resultWith(
-        checkResult({}),
-        checkResult({}),
-        checkResult({}),
-        checkResult({}),
-      ),
-    )
-    ok(html.includes('class="hero ok"'))
-    ok(html.includes('All systems operational'))
-    ok(html.includes('<div class="glyphline">✓</div>'))
-    ok(html.includes('4 checks · all passing'))
-    ok(!html.includes('class="hero bad"'))
-    ok(!html.includes('class="hero warn"'))
-    ok(!html.includes('class="y"'))
-  })
-  test('Unhealthy hero renders verdict, glyph, and failing sub-line', () => {
-    const html = serializeHtml.result({
-      status: Status.Unhealthy,
-      appName: 'app',
-      checks: [
-        checkResult({}),
-        checkResult({}),
-        checkResult({ status: CheckStatus.Error, required: true }),
-        checkResult({ status: CheckStatus.Timeout, required: true }),
-      ],
-    })
-    ok(html.includes('class="hero bad"'))
-    ok(html.includes('Service unhealthy'))
-    ok(html.includes('<div class="glyphline">✕</div>'))
-    ok(html.includes('2 of 4 checks failing'))
-    ok(html.includes('<b class="r">2</b><span>failing</span>'))
-  })
-  test('Degraded hero renders amber warn state for healthy with failing checks', () => {
-    const html = serializeHtml.result(
-      resultWith(
-        checkResult({}),
-        checkResult({ status: CheckStatus.Error, required: false }),
-      ),
-    )
-    ok(html.includes('class="hero warn"'))
-    ok(html.includes('<div class="glyphline">⚠</div>'))
-    ok(html.includes('Operational with issues'))
-    ok(html.includes('1 of 2 checks failing'))
-    ok(html.includes('<b class="y">1</b><span>failing</span>'))
-    ok(!html.includes('class="hero ok"'))
-    ok(!html.includes('class="hero bad"'))
-  })
-  test('Panel renders exact counts; failing counts both Error and Timeout', () => {
-    const html = serializeHtml.result(
-      resultWith(
-        checkResult({}),
-        checkResult({ status: CheckStatus.Error }),
-        checkResult({ status: CheckStatus.Timeout }),
-      ),
-    )
-    ok(html.includes('<b class="g">1</b><span>passing</span>'))
-    ok(html.includes('<b class="y">2</b><span>failing</span>'))
-  })
-  test('Panel slowest cell is the max latency', () => {
-    const html = serializeHtml.result(
-      resultWith(
-        checkResult({ latency: 12 }),
-        checkResult({ latency: 230 }),
-        checkResult({ latency: 48 }),
-      ),
-    )
-    ok(html.includes('<b class="n">230 ms</b><span>slowest</span>'))
-  })
-  test('Panel slowest cell reads red when unhealthy', () => {
-    const html = serializeHtml.result({
-      status: Status.Unhealthy,
-      appName: 'app',
-      checks: [
-        checkResult({ status: CheckStatus.Error, required: true, latency: 90 }),
-      ],
-    })
-    ok(html.includes('<b class="r">90 ms</b><span>slowest</span>'))
-  })
-  test('Empty checks render hero and panel zeros without throwing', () => {
-    const html = serializeHtml.result(resultWith())
-    ok(html.includes('0 checks · all passing'))
-    ok(html.includes('<b class="n">0</b><span>passing</span>'))
-    ok(html.includes('<b class="n">0</b><span>failing</span>'))
-    ok(html.includes('<b class="n">0 ms</b><span>slowest</span>'))
-    ok(!html.includes('-Infinity'))
-    ok(!html.includes('NaN'))
-  })
-  test('Error row is tinted and marked', () => {
-    const html = serializeHtml.result(
-      resultWith(checkResult({ status: CheckStatus.Error })),
-    )
-    ok(html.includes('class="row fail"'))
-    ok(html.includes('class="mark bad"'))
-    ok(html.includes('✕'))
-  })
-  test('Timeout row is tinted and marked', () => {
-    const html = serializeHtml.result(
-      resultWith(checkResult({ status: CheckStatus.Timeout })),
-    )
-    ok(html.includes('class="row tout"'))
-    ok(html.includes('class="mark to"'))
-    ok(html.includes('⏱'))
-  })
-  test('Masked Error reason shows Check failed with a [MASKED] bubble', () => {
-    const html = serializeHtml.result(
-      resultWith(checkResult({ status: CheckStatus.Error, output: MASKED })),
-    )
-    ok(
-      html.includes(
-        '<span class="u tip" data-tip="[MASKED]">Check failed</span>',
-      ),
-    )
-    ok(!html.includes('&lt;masked&gt;'))
-    ok(!html.includes('<masked>'))
-  })
-  test('Unmasked Error reason clips inline and carries the full output bubble', () => {
-    const html = serializeHtml.result(
-      resultWith(
-        checkResult({ status: CheckStatus.Error, output: 'boom <b>' }),
-      ),
-    )
-    ok(html.includes('data-tip="boom &lt;b&gt;"'))
-    ok(html.includes('<span class="clip">boom &lt;b&gt;</span>'))
-    ok(!html.includes('<b>'))
-  })
+
   test('Bubble attribute cannot be broken out of', () => {
     const html = serializeHtml.result(
       resultWith(
@@ -227,140 +92,172 @@ describe('serialize.html', () => {
     ok(html.includes('data-tip="&quot; onmouseover=&quot;alert(1)"'))
     ok(!html.includes('onmouseover="'))
   })
-  test('Empty-output Error reason is plain Check failed without a bubble', () => {
-    const html = serializeHtml.result(
-      resultWith(checkResult({ status: CheckStatus.Error, output: undefined })),
-    )
-    ok(html.includes('<div class="reason">Check failed</div>'))
-    ok(!html.includes('data-tip="'))
-    ok(!html.includes('class="u'))
-    ok(!html.includes('class="clip'))
-  })
-  test('rawOutput never leaks into the HTML', () => {
-    const html = serializeHtml.result(
-      resultWith(
-        checkResult({
-          status: CheckStatus.Error,
-          output: MASKED,
-          rawOutput: 'secret',
-        }),
-      ),
-    )
-    ok(!html.includes('secret'))
-  })
-  test('Timeout reason is generated from latency, not output', () => {
-    const html = serializeHtml.result(
-      resultWith(
-        checkResult({
-          status: CheckStatus.Timeout,
-          latency: 5000,
-          output: 'irrelevant',
-        }),
-      ),
-    )
-    ok(html.includes('<div class="reason to">timed out after 5000 ms</div>'))
-    ok(!html.includes('irrelevant'))
-  })
-  test('Timeout reason falls back to plain text without a finite latency', () => {
-    const html = serializeHtml.result(
-      resultWith(checkResult({ status: CheckStatus.Timeout, latency: NaN })),
-    )
-    ok(html.includes('<div class="reason to">timed out</div>'))
-  })
-  test('Ok rows render no reason line', () => {
-    const html = serializeHtml.result(resultWith(checkResult({})))
-    ok(!html.includes('class="reason'))
-  })
-  test('Status marks carry no tooltip', () => {
-    const html = serializeHtml.result(
-      resultWith(
-        checkResult({ status: CheckStatus.Ok }),
-        checkResult({ status: CheckStatus.Error }),
-        checkResult({ status: CheckStatus.Timeout }),
-      ),
-    )
-    ok(!html.includes('title='))
-  })
-  test('Latency tier follows latency status', () => {
-    const html = serializeHtml.result(
-      resultWith(
-        checkResult({ latencyStatus: LatencyStatus.Low, latency: 5 }),
-        checkResult({ latencyStatus: LatencyStatus.Medium, latency: 200 }),
-        checkResult({ latencyStatus: LatencyStatus.High, latency: 900 }),
-      ),
-    )
-    ok(html.includes('<div class="lat fast">5 ms<small>low</small></div>'))
-    ok(html.includes('<div class="lat mid">200 ms<small>medium</small></div>'))
-    ok(html.includes('<div class="lat slow">900 ms<small>high</small></div>'))
-  })
-  test('Kind tag follows the required flag', () => {
-    const html = serializeHtml.result(
-      resultWith(
-        checkResult({ id: 'a', required: true }),
-        checkResult({ id: 'b', required: false }),
-      ),
-    )
-    ok(html.includes('<span class="kind">Required</span>'))
-    ok(html.includes('<span class="kind">Optional</span>'))
-  })
-  test('Eyebrow always renders, defaulting to the app name', () => {
-    const html = serializeHtml.result(resultWith(checkResult({})))
-    ok(html.includes('<div class="svc">app</div>'))
-  })
-  test('Eyebrow shows appName · envName when env is set', () => {
+  test('Identity values are HTML-escaped in title and footer', () => {
     const html = serializeHtml.result(
       resultOf(
-        { appName: 'checkout-api', envName: 'production' },
-        checkResult({}),
-      ),
-    )
-    ok(html.includes('<div class="svc">checkout-api · production</div>'))
-  })
-  test('Eyebrow omits the env separator when env is unset', () => {
-    const html = serializeHtml.result(
-      resultOf({ appName: 'checkout-api' }, checkResult({})),
-    )
-    ok(html.includes('<div class="svc">checkout-api</div>'))
-  })
-  test('Footer carries the automatic node-healthz version', () => {
-    const html = serializeHtml.result(resultWith(checkResult({})))
-    ok(html.includes(`<span>node-healthz · v${libVersion}</span>`))
-  })
-  test('Footer build tag renders only when buildVer is set', () => {
-    const withSha = serializeHtml.result(
-      resultOf({ buildVer: '8f3c1a2' }, checkResult({})),
-    )
-    ok(withSha.includes('<span class="right">build 8f3c1a2</span>'))
-    const withoutSha = serializeHtml.result(resultWith(checkResult({})))
-    ok(!withoutSha.includes('class="right"'))
-  })
-  test('Identity values are HTML-escaped', () => {
-    const html = serializeHtml.result(
-      resultOf(
-        { appName: '<script>', envName: '"x', buildVer: '<b>' },
+        { appName: '<script>', envName: `"x'`, buildVer: '<i>' },
         checkResult({}),
       ),
     )
     ok(!html.includes('<script>'))
-    ok(!html.includes('<b>'))
-    ok(html.includes('&lt;script&gt;'))
-    ok(html.includes('&quot;x'))
-    ok(html.includes('build &lt;b&gt;'))
+    ok(!html.includes('<i>'))
+    ok(html.includes('<title>All systems go · &lt;script&gt;</title>'))
+    ok(html.includes('&lt;script&gt; · &quot;x&#39; · build &lt;i&gt;'))
   })
-  test('Identity CSS rules are present verbatim', () => {
-    const html = serializeHtml.result(resultWith(checkResult({})))
+
+  const states = [
+    resultWith(checkResult({})),
+    resultWith(checkResult({ status: CheckStatus.Error })),
+    resultOf(
+      { status: Status.Unhealthy },
+      checkResult({ status: CheckStatus.Error, required: true }),
+    ),
+  ]
+  test('Every state is self-contained', () => {
+    for (const result of states) {
+      const html = serializeHtml.result(result)
+      for (const banned of [
+        '<script',
+        '<link',
+        '<img',
+        'data:',
+        'http://',
+        'https://',
+      ])
+        ok(!html.includes(banned), banned)
+      equal(html.split('<style>').length - 1, 1)
+    }
+  })
+  test('Theme follows the color scheme, not the state', () => {
+    const html = serializeHtml.result(states[0])
+    ok(html.includes('@media (prefers-color-scheme:dark)'))
+    ok(html.includes('color-scheme:light dark'))
+    ok(!html.includes('gradient'))
+  })
+
+  const okIcon = 'M16.5 24.5l5 5 10-11'
+  const badIcon = 'M18 18l12 12M30 18L18 30'
+  const warnIcon = '<polygon'
+  test('All passing renders the ok state without a status code', () => {
+    const html = serializeHtml.result(
+      resultWith(...[1, 2, 3, 4].map(() => checkResult({}))),
+    )
+    ok(html.includes('<h1>All systems go</h1>'))
+    ok(html.includes('<div class="sum">4 of 4 checks passing</div>'))
+    ok(html.includes(okIcon))
+    ok(!html.includes(badIcon) && !html.includes(warnIcon))
+    ok(html.includes('<title>All systems go · app</title>'))
+  })
+  test('Healthy with failing optional checks renders the warn state', () => {
+    const result = resultWith(
+      checkResult({}),
+      checkResult({}),
+      checkResult({ status: CheckStatus.Error }),
+      checkResult({ status: CheckStatus.Timeout }),
+    )
+    const html = serializeHtml.result(result)
+    ok(html.includes('<h1>Running, with issues</h1>'))
+    ok(
+      html.includes(`2 of 4 checks passing · HTTP ${resultStatusCode(result)}`),
+    )
+    ok(html.includes(warnIcon))
+    ok(!html.includes(okIcon) && !html.includes(badIcon))
+  })
+  test('Unhealthy renders the bad state with the real status code', () => {
+    const result = resultOf(
+      { status: Status.Unhealthy },
+      checkResult({ status: CheckStatus.Error, required: true }),
+      checkResult({}),
+    )
+    const html = serializeHtml.result(result)
+    ok(html.includes('<h1>Service is down</h1>'))
+    ok(
+      html.includes(`1 of 2 checks passing · HTTP ${resultStatusCode(result)}`),
+    )
+    ok(html.includes(badIcon))
+    ok(!html.includes(okIcon) && !html.includes(warnIcon))
+  })
+  test('State follows result.status, not the checks', () => {
+    const html = serializeHtml.result(
+      resultOf({ status: Status.Unhealthy }, checkResult({}), checkResult({})),
+    )
+    ok(html.includes('<h1>Service is down</h1>'))
+    ok(html.includes('2 of 2 checks passing · HTTP 500'))
+  })
+  test('Zero checks', () => {
+    const html = serializeHtml.result(resultWith())
+    ok(html.includes('<div class="sum">No checks configured</div>'))
+    ok(html.includes(okIcon))
+    ok(!html.includes('class="row'))
+  })
+  test('Exactly one hidden state icon', () => {
+    const html = serializeHtml.result(states[2])
+    equal(html.split('class="state"').length - 1, 1)
     ok(
       html.includes(
-        '.hero .svc{position:relative;font-size:.64rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.82;margin-bottom:.7rem}',
-      ),
-    )
-    ok(
-      html.includes(
-        '.foot .right{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.66rem;letter-spacing:.03em}',
+        '<svg class="state" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">',
       ),
     )
   })
-  test('Errors read Name [code]: message, causes only in the bubble', () => {
+  test('Title without an appName is the headline', () => {
+    const html = serializeHtml.result(
+      resultOf({ appName: '' }, checkResult({})),
+    )
+    ok(html.includes('<title>All systems go</title>'))
+  })
+
+  test('Error row has glyph, red name and Failed', () => {
+    const html = serializeHtml.result(
+      resultWith(checkResult({ status: CheckStatus.Error, output: 'boom' })),
+    )
+    ok(html.includes('<div class="row bad">'))
+    ok(html.includes('M3 3l6 6M9 3L3 9'))
+    ok(html.includes('<b>Failed</b>'))
+  })
+  test('Timeout row reads from latency, never output', () => {
+    const html = serializeHtml.result(
+      resultWith(
+        checkResult({
+          status: CheckStatus.Timeout,
+          latency: 2000,
+          output: 'nope',
+        }),
+      ),
+    )
+    ok(html.includes('<div class="row bad">'))
+    ok(html.includes('<circle cx="6" cy="6"'))
+    ok(html.includes('<b>Timed out</b>after 2,000 ms'))
+    ok(!html.includes('nope'))
+  })
+  test('Timeout without a finite latency', () => {
+    const html = serializeHtml.result(
+      resultWith(checkResult({ status: CheckStatus.Timeout, latency: NaN })),
+    )
+    ok(html.includes('<b>Timed out</b></div>'))
+  })
+  test('Masked output is never shown', () => {
+    const html = serializeHtml.result(
+      resultWith(checkResult({ status: CheckStatus.Error, output: MASKED })),
+    )
+    ok(html.includes('data-tip="[MASKED]"><span>output masked</span>'))
+    ok(!html.includes('&lt;masked&gt;'))
+  })
+  test('Empty output has no tip', () => {
+    const html = serializeHtml.result(
+      resultWith(checkResult({ status: CheckStatus.Error, output: undefined })),
+    )
+    ok(html.includes('<b>Failed</b></div>'))
+    ok(!html.includes('class="tip"'))
+  })
+  test('Multi-line output shows the first line, tip holds all', () => {
+    const html = serializeHtml.result(
+      resultWith(
+        checkResult({ status: CheckStatus.Error, output: 'boom\n  at <x>' }),
+      ),
+    )
+    ok(html.includes('data-tip="boom\n  at &lt;x&gt;"><span>boom</span>'))
+  })
+  test('Errors read Name [code]: message, causes only in the tip', () => {
     const error = Object.assign(
       new Error('connect ECONNREFUSED 10.0.0.12:5432', {
         cause: new Error('inner'),
@@ -372,10 +269,10 @@ describe('serialize.html', () => {
     )
     ok(
       html.includes(
-        'Error [ECONNREFUSED]: connect ECONNREFUSED 10.0.0.12:5432',
+        '<span>Error [ECONNREFUSED]: connect ECONNREFUSED 10.0.0.12:5432</span>',
       ),
     )
-    ok(html.includes('Caused by: Error: inner'))
+    ok(html.includes('Caused by: Error: inner"'))
   })
   test('Objects render as JSON, cycles do not throw', () => {
     const cyclic: Record<string, unknown> = { a: 1 }
@@ -389,5 +286,75 @@ describe('serialize.html', () => {
     ok(html.includes('{&quot;a&quot;:1}'))
     ok(html.includes('[Circular]'))
     ok(!html.includes('[object Object]'))
+  })
+  test('rawOutput never leaks into the HTML', () => {
+    const html = serializeHtml.result(
+      resultWith(
+        checkResult({
+          status: CheckStatus.Error,
+          output: MASKED,
+          rawOutput: 'secret',
+        }),
+      ),
+    )
+    ok(!html.includes('secret'))
+  })
+  test('Ok rows have no reason line', () => {
+    const html = serializeHtml.result(resultWith(checkResult({})))
+    ok(!html.includes('class="why"'))
+  })
+  test('Only optional checks are labelled', () => {
+    const optional = serializeHtml.result(resultWith(checkResult({})))
+    ok(optional.includes('<span class="opt">optional</span>'))
+    const required = serializeHtml.result(
+      resultWith(checkResult({ required: true })),
+    )
+    ok(!required.includes('class="opt"'))
+    ok(!required.includes('Required'))
+  })
+  test('Latency tiers carry a text label above low', () => {
+    const html = (latencyStatus: LatencyStatus, latency = 1) =>
+      serializeHtml.result(resultWith(checkResult({ latencyStatus, latency })))
+    ok(html(LatencyStatus.Low).includes('<span class="lat low">1 ms</span>'))
+    ok(!html(LatencyStatus.Low).includes('class="tier"'))
+    ok(
+      html(LatencyStatus.Medium).includes(
+        '<span class="lat medium"><span class="tier">medium</span>',
+      ),
+    )
+    ok(
+      html(LatencyStatus.High, 1234).includes(
+        '<span class="tier">high</span>1,234 ms',
+      ),
+    )
+  })
+
+  test('Footer with defaults', () => {
+    const html = serializeHtml.result(resultWith())
+    ok(html.includes(`<footer>app · node-healthz ${libVersion}</footer>`))
+  })
+  test('Footer with full identity', () => {
+    const html = serializeHtml.result(
+      resultOf({ appName: 'svc', envName: 'prod', buildVer: 'abc123' }),
+    )
+    ok(
+      html.includes(
+        `<footer>svc · prod · build abc123 · node-healthz ${libVersion}</footer>`,
+      ),
+    )
+  })
+  test('Footer skips absent and empty parts', () => {
+    const env = serializeHtml.result(
+      resultOf({ envName: 'prod', buildVer: '' }),
+    )
+    ok(env.includes(`<footer>app · prod · node-healthz ${libVersion}</footer>`))
+    const build = serializeHtml.result(
+      resultOf({ envName: '', buildVer: 'b1' }),
+    )
+    ok(
+      build.includes(
+        `<footer>app · build b1 · node-healthz ${libVersion}</footer>`,
+      ),
+    )
   })
 })

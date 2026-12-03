@@ -17,11 +17,15 @@ entries, see the changelog section in `CLAUDE.md`.
 
 ### Changed
 - Add `version` and `appName` to default JSON output
-- Show dashboard status in gradient hero with passing, failing and slowest counts
-- Show amber "Operational with issues" hero when only optional checks fail
+- Redesign dashboard as plain page with 3D state icon, headline and summary
+- Show "Running, with issues" when only optional checks fail
 - Show failure reason on each dashboard row with full output on hover
-- Show "Check failed" with `[MASKED]` tip instead of literal `<masked>`
+- Show "output masked" instead of literal `<masked>` in dashboard
+- Label only optional checks and show "medium" or "high" next to slow latency
 - Show check status with glyph, text and color together, not color alone
+- Follow viewer light or dark preference in dashboard
+- Name state and service in dashboard `<title>`
+- Show identity and node-healthz version in one-line dashboard footer
 - Make dashboard self-contained with inline CSS and SVG, no CDN
 - Narrow `json()` result `status` fields from `string` to literal unions
 - Drop ad-hoc Error fields like `errno` and `syscall` from unmasked JSON output
@@ -47,6 +51,8 @@ entries, see the changelog section in `CLAUDE.md`.
 - Add test that pins public exports and named types
 - Make latency tier test independent of machine load
 - Raise TypeScript target to ES2022
+- Replace README dashboard screenshot and add scenario that renders it
+- Remove unused `html-preview.png`
 - Upgrade dev dependency express to 4.22.3 to fix `pnpm audit` advisories
 
 ## [2.1.0] 2026-02-10
