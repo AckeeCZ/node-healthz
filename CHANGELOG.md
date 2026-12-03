@@ -30,6 +30,7 @@ entries, see the changelog section in `CLAUDE.md`.
 - Add `evolve` skill for product brainstorming with idea ledger and PRDs
 - Remove provenance flag and public access from npm publish command
 - Write changelog entries in short imperative style, technical changes apart
+- Upgrade dev dependency express to 4.22.3 to fix `pnpm audit` advisories
 
 ## [2.1.0] 2026-02-10
 
