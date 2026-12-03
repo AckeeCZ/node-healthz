@@ -26,19 +26,9 @@ const app = express()
 app.use(
   healthz.express({
     checks: [
-      {
-        id: 'PostgreSQL',
-        required: true,
-        fn: async () => {
-          await pool.query('SELECT 1')
-        },
-      },
-      {
-        id: 'Redis', // not required: failure won't flip the report to NOT_OK
-        fn: async () => {
-          await redis.ping()
-        },
-      },
+      { id: 'PostgreSQL', required: true, fn: () => pool.query('SELECT 1') },
+      // not required: failure won't flip the report to NOT_OK
+      { id: 'Redis', fn: () => redis.ping() },
     ],
   }),
 )
@@ -146,6 +136,24 @@ app.use(
 )
 ```
 
+### Sync checks
+
+```ts
+healthz.express({
+  checks: [
+    { id: 'Queue', fn: () => queue.length }, // the returned value is the output
+    {
+      id: 'Flags',
+      fn: () => {
+        if (!flags.loaded) throw new Error('flags not loaded')
+      },
+    },
+  ],
+})
+```
+
+`fn` may be sync or async. Only a throw or a rejection marks a check `ERROR`; any returned value, `false` included, is `OK`. A timeout cannot interrupt synchronous work that blocks the event loop, so keep sync checks to cheap in-memory reads.
+
 ### Framework-agnostic core (no Express): you own the transport
 
 ```ts
@@ -175,7 +183,7 @@ const result = await healthz.check({
 })
 ```
 
-Precedence per check: `check.timeout` → top-level `timeout` → `5000`. A check that loses the race reports `TIMEOUT`.
+Precedence per check: `check.timeout` → top-level `timeout` → `5000`. A check that loses the race reports `TIMEOUT`. Timeouts apply to async work only.
 
 ## TypeScript
 

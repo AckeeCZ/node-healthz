@@ -8,16 +8,20 @@ import { AddressInfo } from 'node:net'
 describe('Express integration', () => {
   test('Middleware', async () => {
     const app = express()
-    app.use(middleware({
-      checks: [
-        {
-          id: 'a',
-          fn: async () => 1,
-        }
-      ]
-    }))
+    app.use(
+      middleware({
+        checks: [
+          {
+            id: 'a',
+            fn: async () => 1,
+          },
+        ],
+      }),
+    )
     const started = app.listen(0)
-    const response = await fetch(`http://localhost:${(started.address() as AddressInfo).port}/healthz`)
+    const response = await fetch(
+      `http://localhost:${(started.address() as AddressInfo).port}/healthz`,
+    )
     equal(response.status, 200)
     started.close()
     const body: Result = await response.json()
@@ -66,5 +70,40 @@ describe('Express integration', () => {
     started.close()
     const body: Result = await response.json()
     equal(body.status, 'OK')
+  })
+
+  const serve = async (
+    option: Parameters<typeof middleware>[0],
+    accept = 'application/json',
+  ) => {
+    const started = express().use(middleware(option)).listen(0)
+    try {
+      const response = await fetch(
+        `http://localhost:${(started.address() as AddressInfo).port}/healthz`,
+        { headers: { accept } },
+      )
+      return { response, body: await response.text() }
+    } finally {
+      started.close()
+    }
+  }
+  const throwing = () => {
+    throw new Error('boom')
+  }
+  test('A required sync throw answers with the health report', async () => {
+    const { response, body } = await serve({
+      checks: [{ id: 'a', required: true, fn: throwing }],
+    })
+    equal(response.status, 500)
+    const json = JSON.parse(body)
+    equal(json.status, 'NOT_OK')
+    equal(json.checks[0].status, 'ERROR')
+  })
+  test('An optional sync throw stays 200', async () => {
+    const { response, body } = await serve({
+      checks: [{ id: 'a', fn: throwing }],
+    })
+    equal(response.status, 200)
+    equal(JSON.parse(body).status, 'OK')
   })
 })

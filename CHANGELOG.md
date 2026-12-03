@@ -13,6 +13,7 @@ entries, see the changelog section in `CLAUDE.md`.
 - Export `MASKED` placeholder that masked checks use as `output`
 - Export `LatencyStatus` and named types `Check`, `ExpressOption` and `JsonResult`
 - Add JSDoc with examples to exported functions and types
+- Accept sync check `fn` that returns any value or throws
 
 ### Changed
 - Add `version` and `appName` to default JSON output
@@ -23,6 +24,10 @@ entries, see the changelog section in `CLAUDE.md`.
 - Show check status with glyph, text and color together, not color alone
 - Make dashboard self-contained with inline CSS and SVG, no CDN
 - Narrow `json()` result `status` fields from `string` to literal unions
+
+### Fixed
+- Report check that throws synchronously as `ERROR` instead of crashing endpoint
+- Clear timeout timer of check that throws synchronously
 
 ### Security
 - Escape check `id` and output in dashboard to prevent HTML injection

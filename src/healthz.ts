@@ -33,7 +33,7 @@ export interface Config extends ResolvedIdentity {
   checks: Array<{
     id: string
     required: boolean
-    fn: () => Promise<unknown>
+    fn: () => unknown
     maskOutput: boolean
     latencyLevels: [number, number]
     timeout: number
@@ -88,9 +88,12 @@ export interface Check {
    */
   id: string
   /**
-   * Health check function.
+   * Health check function, sync or async. A throw or rejection marks the
+   * check as Error; any returned value (including `false`) is Ok and becomes
+   * the output. A timeout cannot interrupt synchronous work, so keep sync
+   * checks to cheap in-memory reads.
    */
-  fn: () => Promise<unknown>
+  fn: () => unknown
   /**
    * Boolean that if any health check with TRUE fails, entire health check
    * is considered as Unhealthy.
@@ -171,8 +174,7 @@ async function checkForConfig(config: Config): Promise<Result> {
     config.checks.map((x) => {
       const timeout = createTimeout(x.timeout)
       return Promise.race<RawCheckResult>([
-        x
-          .fn()
+        new Promise((resolve) => resolve(x.fn()))
           .then<RawCheckResult>((rawOutput) => ({
             status: CheckStatus.Ok,
             rawOutput,
