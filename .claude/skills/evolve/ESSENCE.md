@@ -1,7 +1,7 @@
 # node-healthz — product essence
 
 The judging yardstick for `/evolve` runs. Keep it short — it is injected into
-every ideator and judge prompt. Last refreshed: 2026-06-04.
+every ideator and judge prompt. Last refreshed: 2026-12-03.
 
 ## North star
 
@@ -33,24 +33,44 @@ When values clash, the higher one wins:
   `Result` with per-check `Ok/Error/Timeout` status, wall-clock latency +
   latency tiers (`Low/Medium/High`, configurable thresholds), `required`
   semantics (only required failures flip overall status), output masking
-  **on by default** (secret-safe), global timeout.
-- **HTTP helpers** (`src/http.ts`): `json` / `html` / `status` serializers.
+  **on by default** (exported `MASKED` placeholder), global timeout plus
+  optional per-check `timeout`. Check `fn` may be sync or async; only a throw
+  or rejection fails a check. Optional identity fields `appName` (default
+  `'app'`), `envName`, `buildVer`; the library's own version is stamped at
+  build time. Named public types (`Check`, `ExpressOption`, `HandlerOption`,
+  `JsonResult`, `HealthJsonResult`) with JSDoc.
+- **HTTP helpers** (`src/http.ts`): `json` / `html` / `status` / `healthJson`
+  serializers and one shared `negotiate()` (health+json, then html, then
+  JSON). JSON carries `version`, `appName`, optional `envName`/`buildVer`;
+  unmasked output is made JSON-safe (`src/output.ts`: Errors as
+  `{ name, message, code?, cause?, errors? }`, cycles, bigints, 1000-char and
+  5-level caps). Unhealthy → HTTP 500.
 - **Express middleware** (`src/express.ts`): framework-agnostic via
   structural `Request`/`Response` types, path matching (string/RegExp),
-  `transformResult` hook, content negotiation (Accept: html → dashboard).
+  `transformResult` hook.
+- **Fetch API** (`src/fetch.ts`): `response(result, request?)` and
+  `handler(option)` for Hono, Bun, Deno and Next.js route handlers.
+- **HTML dashboard**: self-contained (single inline `<style>`, inline SVG, no
+  JS, no network), every dynamic value escaped. Design "Ackee clean D": a
+  quiet page with a 3D state icon, headline and "P of N checks passing"
+  summary, no color-only signals, automatic dark mode
+  (`.claude/prds/clean-dashboard.prd.md`).
 - **Differentiators today**: HTML dashboard (category-unique), latency tiers,
-  masking by default, required/optional checks, zero deps + TS-first +
+  masking by default, required/optional checks, service identity, Express and
+  Fetch API out of the box, `application/health+json`, zero deps + TS-first +
   actively maintained.
+- **Unreleased** (as of 2026-12-03): everything above since 2.1.0, waiting for
+  the next minor release.
 - **Known warts** (standing brainstorm fodder):
   - `latencyLevents` typo in the public `Option` type
-  - JSDoc claims default timeout `10_000`, code uses `5_000`
   - Middleware has no per-request config; the demo rebuilds the middleware on
     every request to make `?timeout=` work
   - JSON `t` field uses `toLocaleString()` → locale-dependent payloads
   - Numeric enums in the public API; single endpoint (no liveness/readiness
     split, no startup probe story)
-  - README description is generic boilerplate; ~440 weekly downloads vs
-    category leaders' 100k–2.3M — discoverability is a real gap
+  - Downloads are far below the category leaders, so discoverability is a
+    real gap
+  - No cap on array length or key count in unmasked output
 
 ## Dimensions
 
