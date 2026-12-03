@@ -1,6 +1,6 @@
 import test, { describe } from 'node:test'
 import { htmlResult, jsonResult, resultStatusCode } from './http'
-import { CheckStatus, LatencyStatus, Result, Status } from './healthz'
+import { CheckStatus, LatencyStatus, MASKED, Result, Status } from './healthz'
 import { libVersion } from './version'
 import { deepEqual, equal, ok } from 'node:assert'
 
@@ -109,5 +109,26 @@ describe('http', () => {
     })
     equal(html.includes('class="hero ok"'), true)
     equal(html.includes('<span class="name">a</span>'), true)
+  })
+  const withOutput = (output: unknown, status = CheckStatus.Error): Result => ({
+    status: Status.Healthy,
+    appName: 'app',
+    checks: [{ ...okCheck, status, output }],
+  })
+  test('json formats unmasked Errors', () => {
+    deepEqual(jsonResult(withOutput(new Error('boom'))).checks[0].output, {
+      name: 'Error',
+      message: 'boom',
+    })
+  })
+  test('json never throws on cycles or bigints', () => {
+    const cyclic: Record<string, unknown> = { n: 1n }
+    cyclic.self = cyclic
+    ok(JSON.stringify(jsonResult(withOutput(cyclic))))
+  })
+  test('json keeps MASKED and never carries rawOutput', () => {
+    const check = jsonResult(withOutput(MASKED)).checks[0]
+    equal(check.output, MASKED)
+    equal('rawOutput' in check, false)
   })
 })

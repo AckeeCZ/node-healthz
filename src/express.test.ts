@@ -1,7 +1,7 @@
 import test, { describe } from 'node:test'
 import express from 'express'
 import { middleware } from './express'
-import { equal } from 'node:assert'
+import { deepEqual, equal } from 'node:assert'
 import { Result } from './healthz'
 import { AddressInfo } from 'node:net'
 
@@ -105,5 +105,34 @@ describe('Express integration', () => {
     })
     equal(response.status, 200)
     equal(JSON.parse(body).status, 'OK')
+  })
+  test('Cyclic and Error outputs serialize', async () => {
+    const { response, body } = await serve({
+      checks: [
+        {
+          id: 'cyclic',
+          maskOutput: false,
+          fn: async () => {
+            const a: Record<string, unknown> = {}
+            a.self = a
+            return a
+          },
+        },
+        {
+          id: 'error',
+          maskOutput: false,
+          fn: () =>
+            Promise.reject(new Error('boom', { cause: new Error('inner') })),
+        },
+      ],
+    })
+    equal(response.status, 200)
+    const json = JSON.parse(body)
+    equal(json.checks[0].output.self, '[Circular]')
+    deepEqual(json.checks[1].output, {
+      name: 'Error',
+      message: 'boom',
+      cause: { name: 'Error', message: 'inner' },
+    })
   })
 })

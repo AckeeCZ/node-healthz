@@ -6,6 +6,7 @@ import {
   Result,
   Status,
 } from './healthz'
+import { outputText } from './output'
 import { libVersion } from './version'
 
 const escapeHtml = (value: string): string =>
@@ -145,7 +146,7 @@ const errorReason = (output: string): string => {
 
 const reason = (x: CheckResult): string => {
   if (x.status === CheckStatus.Error)
-    return errorReason(String(x.output ?? ''))
+    return errorReason(outputText(x.output))
   if (x.status === CheckStatus.Timeout) {
     const text = Number.isFinite(x.latency)
       ? `timed out after ${x.latency} ms`

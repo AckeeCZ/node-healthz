@@ -1,4 +1,5 @@
 import { CheckStatus, Result, Status } from './healthz'
+import { formatOutput } from './output'
 import { serializeHtml } from './serialize.html'
 import { libVersion } from './version'
 
@@ -18,7 +19,7 @@ export interface JsonResult {
     required: boolean
     /** Latency, formatted like `1,003ms`. */
     t: string
-    /** Check output, or `MASKED` when `maskOutput` is on. */
+    /** JSON-safe check output, or `MASKED` when `maskOutput` is on. */
     output: unknown
   }>
 }
@@ -49,7 +50,7 @@ export function jsonResult(result: Result): JsonResult {
       status: checkStatus(x.status),
       required: x.required,
       t: `${Number(x.latency).toLocaleString()}ms`,
-      output: x.output,
+      output: formatOutput(x.output),
     })),
   }
 }

@@ -24,10 +24,16 @@ entries, see the changelog section in `CLAUDE.md`.
 - Show check status with glyph, text and color together, not color alone
 - Make dashboard self-contained with inline CSS and SVG, no CDN
 - Narrow `json()` result `status` fields from `string` to literal unions
+- Drop ad-hoc Error fields like `errno` and `syscall` from unmasked JSON output
+- Cap unmasked output strings at 1000 characters and nesting at 5 levels
 
 ### Fixed
 - Report check that throws synchronously as `ERROR` instead of crashing endpoint
 - Clear timeout timer of check that throws synchronously
+- Serialize thrown Error as `{ name, message, code?, cause?, errors? }` instead of `{}`
+- Keep JSON response working when check output has cycles or bigints
+- Show dashboard Error as `Name [code]: message` with cause chain in tip
+- Show plain object output in dashboard as JSON, not `[object Object]`
 
 ### Security
 - Escape check `id` and output in dashboard to prevent HTML injection
@@ -40,6 +46,7 @@ entries, see the changelog section in `CLAUDE.md`.
 - Write changelog entries in short imperative style, technical changes apart
 - Add test that pins public exports and named types
 - Make latency tier test independent of machine load
+- Raise TypeScript target to ES2022
 - Upgrade dev dependency express to 4.22.3 to fix `pnpm audit` advisories
 
 ## [2.1.0] 2026-02-10

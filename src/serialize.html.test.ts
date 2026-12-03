@@ -360,4 +360,34 @@ describe('serialize.html', () => {
       ),
     )
   })
+  test('Errors read Name [code]: message, causes only in the bubble', () => {
+    const error = Object.assign(
+      new Error('connect ECONNREFUSED 10.0.0.12:5432', {
+        cause: new Error('inner'),
+      }),
+      { code: 'ECONNREFUSED' },
+    )
+    const html = serializeHtml.result(
+      resultWith(checkResult({ status: CheckStatus.Error, output: error })),
+    )
+    ok(
+      html.includes(
+        'Error [ECONNREFUSED]: connect ECONNREFUSED 10.0.0.12:5432',
+      ),
+    )
+    ok(html.includes('Caused by: Error: inner'))
+  })
+  test('Objects render as JSON, cycles do not throw', () => {
+    const cyclic: Record<string, unknown> = { a: 1 }
+    cyclic.self = cyclic
+    const html = serializeHtml.result(
+      resultWith(
+        checkResult({ status: CheckStatus.Error, output: { a: 1 } }),
+        checkResult({ status: CheckStatus.Error, output: cyclic }),
+      ),
+    )
+    ok(html.includes('{&quot;a&quot;:1}'))
+    ok(html.includes('[Circular]'))
+    ok(!html.includes('[object Object]'))
+  })
 })

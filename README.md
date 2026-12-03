@@ -136,6 +136,13 @@ app.use(
 )
 ```
 
+Unmasked output is made JSON-safe before it is sent. A thrown Error becomes `{ name, message, code?, cause?, errors? }`: `code` only when it is a string, `cause` and the `errors` of an `AggregateError` formatted the same way. Stacks and other Error fields are never included; read them from `rawOutput` in `transformResult` if you need them. Cycles become `"[Circular]"`, bigints become strings, strings longer than 1000 characters are cut, and nesting deeper than 5 levels is replaced with `"[Object]"`. The dashboard shows the error as `Name [code]: message`, with the rest in the hover tip.
+
+```json
+{ "id": "postgres", "status": "ERROR", "required": true, "t": "12ms",
+  "output": { "name": "Error", "message": "connect ECONNREFUSED 10.0.0.12:5432", "code": "ECONNREFUSED" } }
+```
+
 ### Sync checks
 
 ```ts
