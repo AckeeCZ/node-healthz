@@ -1,6 +1,6 @@
 {
   "name": "node-healthz",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Maintained, zero-dependency, TypeScript-first health check for Node.js, with a browser dashboard built in.",
   "keywords": [
     "health-check",

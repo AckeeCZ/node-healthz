@@ -6,6 +6,8 @@ entries, see the changelog section in `CLAUDE.md`.
 
 ## [Unreleased]
 
+## [2.2.0] 2026-12-03
+
 ### Added
 - Add optional `appName`, `envName` and `buildVer` to JSON output and dashboard
 - Show node-healthz version in JSON `version` field and dashboard footer
