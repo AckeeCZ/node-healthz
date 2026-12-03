@@ -1,8 +1,9 @@
-import { status } from '.'
-import { check, Option as HOption, Result } from './healthz'
-import { htmlResult, jsonResult } from './http'
+import { check, Option, Result } from './healthz'
+import { htmlResult, jsonResult, resultStatusCode } from './http'
 
-export interface Option extends HOption {
+/** `Option` plus `path` and `transformResult`, for `express()`. */
+export interface ExpressOption extends Option {
+  /** Rewrites the result before it is serialized and its status code chosen. */
   transformResult?: (result: Result) => Result
   /**
    * Pathname on which the healthz should be accessible.
@@ -25,11 +26,17 @@ type Response = {
   json: (t: any) => any
 }
 
+/**
+ * Express-style handler that serves the health report on `path` (JSON, or
+ * HTML when `Accept` includes `html`) and calls `next()` for any other path.
+ *
+ * @example
+ * app.use(express({ checks: [db] }))
+ */
 export function middleware<Req extends Request, Res extends Response>(
-  option?: Option,
+  option?: ExpressOption,
 ) {
-  const transformResult: Option['transformResult'] =
-    option?.transformResult ?? ((x) => x)
+  const transformResult = option?.transformResult ?? ((x: Result) => x)
   const match = routeMatcher(option?.path ?? '/healthz')
   return async function healthzmw(req: Req, res: Res, next: any) {
     try {
@@ -38,7 +45,7 @@ export function middleware<Req extends Request, Res extends Response>(
       }
       const health = transformResult(await check(option))
 
-      res.status(status(health))
+      res.status(resultStatusCode(health))
       if (req.header('accept')?.includes('html')) {
         res.type('html')
         res.end(htmlResult(health))

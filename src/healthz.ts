@@ -1,5 +1,8 @@
 export type Healthz = () => Promise<Result>
 
+/**
+ * Placeholder used as `output` of checks with `maskOutput` on (the default).
+ */
 export const MASKED = '<masked>'
 
 export enum Status {
@@ -43,6 +46,16 @@ export interface Result extends ResolvedIdentity {
   checks: CheckResult[]
 }
 
+/**
+ * Latency tier from `latencyLevents` (`[low, high)` ms boundaries, default
+ * `[100, 500]`).
+ */
+export enum LatencyStatus {
+  Low,
+  Medium,
+  High,
+}
+
 export enum CheckStatus {
   Ok,
   Error,
@@ -62,46 +75,55 @@ export interface CheckResult {
   latencyStatus: LatencyStatus
 }
 
+/**
+ * One health check.
+ *
+ * @example
+ * const db: Check = { id: 'postgres', required: true, fn: () => pool.query('select 1') }
+ */
+export interface Check {
+  /**
+   * Unique identifier of the check.
+   * There cannot be multiple checks with the same ID.
+   */
+  id: string
+  /**
+   * Health check function.
+   */
+  fn: () => Promise<unknown>
+  /**
+   * Boolean that if any health check with TRUE fails, entire health check
+   * is considered as Unhealthy.
+   * @default false
+   */
+  required?: boolean
+  /**
+   * Boolean that if TRUE, check output will be masked and the return/thrown
+   * value from the `fn` won't be used.
+   * @default true
+   */
+  maskOutput?: boolean
+  /**
+   * Latency levels for Low, Medium and High latency.
+   * It is expected that [0] < [1]. For example `latency < [0]` -> Low,
+   * `latency >= [0] && latency < [1]` -> medium, everything else is High
+   * @default [100, 500]
+   */
+  latencyLevents?: [number, number]
+  /**
+   * How many milliseconds to wait for this check to complete, overriding
+   * the top-level `timeout`. Raw millisecond value passed to the timer.
+   * Falls back to the top-level `timeout`, then its default.
+   */
+  timeout?: number
+}
+
+/** Options for `check()`. */
 export interface Option extends Identity {
   /**
    * Array of health checks.
    */
-  checks?: Array<{
-    /**
-     * Unique identifier of the check.
-     * There cannot be multiple checks with the same ID.
-     */
-    id: string
-    /**
-     * Health check function.
-     */
-    fn: () => Promise<unknown>
-    /**
-     * Boolean that if any health check with TRUE fails, entire health check
-     * is considered as Unhealthy.
-     * @default false
-     */
-    required?: boolean
-    /**
-     * Boolean that if TRUE, check output will be masked and the return/thrown
-     * value from the `fn` won't be used.
-     * @default true
-     */
-    maskOutput?: boolean
-    /**
-     * Latency levels for Low, Medium and High latency.
-     * It is expected that [0] < [1]. For example `latency < [0]` -> Low,
-     * `latency >= [0] && latency < [1]` -> medium, everything else is High
-     * @default [100, 500]
-     */
-    latencyLevents?: [number, number]
-    /**
-     * How many milliseconds to wait for this check to complete, overriding
-     * the top-level `timeout`. Raw millisecond value passed to the timer.
-     * Falls back to the top-level `timeout`, then its default.
-     */
-    timeout?: number
-  }>
+  checks?: Check[]
   /**
    * How many milliseconds to wait for the check to complete. It if fails
    * to finish within this time, check status will be Timeout.
@@ -129,18 +151,19 @@ export function createConfig(option?: Option): Config {
   }
 }
 
-export function check(option?: Option) {
+/**
+ * Runs all checks concurrently and resolves to a `Result`. It never rejects
+ * because of a failing check.
+ *
+ * @example
+ * const result = await check({ checks: [{ id: 'db', required: true, fn: pingDb }] })
+ */
+export function check(option?: Option): Promise<Result> {
   const config = createConfig(option)
   return checkForConfig(config)
 }
 
 type RawCheckResult = Pick<CheckResult, 'latency' | 'rawOutput' | 'status'>
-
-export enum LatencyStatus {
-  Low,
-  Medium,
-  High,
-}
 
 async function checkForConfig(config: Config): Promise<Result> {
   const t0 = Date.now()

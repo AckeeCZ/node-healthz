@@ -11,6 +11,8 @@ entries, see the changelog section in `CLAUDE.md`.
 - Show node-healthz version in JSON `version` field and dashboard footer
 - Add per-check `timeout` that overrides top-level `timeout`
 - Export `MASKED` placeholder that masked checks use as `output`
+- Export `LatencyStatus` and named types `Check`, `ExpressOption` and `JsonResult`
+- Add JSDoc with examples to exported functions and types
 
 ### Changed
 - Add `version` and `appName` to default JSON output
@@ -20,6 +22,7 @@ entries, see the changelog section in `CLAUDE.md`.
 - Show "Check failed" with `[MASKED]` tip instead of literal `<masked>`
 - Show check status with glyph, text and color together, not color alone
 - Make dashboard self-contained with inline CSS and SVG, no CDN
+- Narrow `json()` result `status` fields from `string` to literal unions
 
 ### Security
 - Escape check `id` and output in dashboard to prevent HTML injection
@@ -30,6 +33,7 @@ entries, see the changelog section in `CLAUDE.md`.
 - Add `evolve` skill for product brainstorming with idea ledger and PRDs
 - Remove provenance flag and public access from npm publish command
 - Write changelog entries in short imperative style, technical changes apart
+- Add test that pins public exports and named types
 - Upgrade dev dependency express to 4.22.3 to fix `pnpm audit` advisories
 
 ## [2.1.0] 2026-02-10

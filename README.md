@@ -177,6 +177,28 @@ const result = await healthz.check({
 
 Precedence per check: `check.timeout` → top-level `timeout` → `5000`. A check that loses the race reports `TIMEOUT`.
 
+## TypeScript
+
+Besides `Option`, `Result` and `CheckResult`, the package exports `Check` (one entry of `checks`), `ExpressOption`, `JsonResult` (the `json()` body, with literal `status` unions), `LatencyStatus` and `MASKED`.
+
+```ts
+import * as healthz from 'node-healthz'
+import type { Check, ExpressOption } from 'node-healthz'
+
+export const db: Check = { id: 'postgres', required: true, fn: () => pool.query('select 1') }
+
+const option: ExpressOption = {
+  path: '/readyz',
+  checks: [db],
+  transformResult: (result) => ({
+    ...result,
+    checks: result.checks.map((x) =>
+      x.latencyStatus === healthz.LatencyStatus.High && !x.required ? { ...x, output: healthz.MASKED } : x,
+    ),
+  }),
+}
+```
+
 ## Guides
 
 - [How to use as ExpressJS middleware](./demo/express-mw.ts)

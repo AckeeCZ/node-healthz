@@ -1,8 +1,43 @@
-import { CheckStatus, LatencyStatus, Result, Status } from './healthz'
+import { CheckStatus, Result, Status } from './healthz'
 import { serializeHtml } from './serialize.html'
 import { libVersion } from './version'
 
-export function jsonResult(result: Result) {
+/** Shape of the default JSON body served by `express()` and `handler()`. */
+export interface JsonResult {
+  status: 'OK' | 'NOT_OK'
+  /** node-healthz's own version, not the application's. */
+  version: string
+  appName: string
+  /** Present only when set. */
+  envName?: string
+  /** Present only when set. */
+  buildVer?: string
+  checks: Array<{
+    id: string
+    status: 'OK' | 'ERROR' | 'TIMEOUT' | 'UNKNOWN'
+    required: boolean
+    /** Latency, formatted like `1,003ms`. */
+    t: string
+    /** Check output, or `MASKED` when `maskOutput` is on. */
+    output: unknown
+  }>
+}
+
+const checkStatus = (status: CheckStatus) => {
+  if (status === CheckStatus.Ok) return 'OK'
+  if (status === CheckStatus.Error) return 'ERROR'
+  if (status === CheckStatus.Timeout) return 'TIMEOUT'
+  return 'UNKNOWN'
+}
+
+/**
+ * Serializes a `Result` to the JSON body the middleware serves. Returns an
+ * object, not a string.
+ *
+ * @example
+ * res.end(JSON.stringify(json(result)))
+ */
+export function jsonResult(result: Result): JsonResult {
   return {
     status: result.status === Status.Healthy ? 'OK' : 'NOT_OK',
     version: libVersion,
@@ -11,13 +46,7 @@ export function jsonResult(result: Result) {
     ...(result.buildVer ? { buildVer: result.buildVer } : {}),
     checks: result.checks.map((x) => ({
       id: x.id,
-      status: x.status === CheckStatus.Error
-        ? 'ERROR'
-        : x.status === CheckStatus.Ok
-          ? 'OK'
-          : x.status === CheckStatus.Timeout
-            ? 'TIMEOUT'
-            : 'UNKNOWN',
+      status: checkStatus(x.status),
       required: x.required,
       t: `${Number(x.latency).toLocaleString()}ms`,
       output: x.output,
@@ -25,10 +54,22 @@ export function jsonResult(result: Result) {
   }
 }
 
-export function htmlResult(result: Result) {
+/**
+ * Renders a `Result` as the self-contained HTML dashboard.
+ *
+ * @example
+ * res.end(html(result))
+ */
+export function htmlResult(result: Result): string {
   return serializeHtml.result(result)
 }
 
-export function resultStatusCode(result: Result) {
+/**
+ * 200 when healthy, 500 otherwise.
+ *
+ * @example
+ * res.statusCode = status(result)
+ */
+export function resultStatusCode(result: Result): 200 | 500 {
   return result.status === Status.Healthy ? 200 : 500
 }
