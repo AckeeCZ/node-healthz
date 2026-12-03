@@ -1,12 +1,20 @@
 {
   "name": "node-healthz",
   "version": "2.1.0",
-  "description": "The \"health-checkup\" npm package simplifies the process of implementing health checks in Node.js applications, allowing you to ensure the reliability and availability of your system components effortlessly.",
+  "description": "Maintained, zero-dependency, TypeScript-first health check for Node.js, with a browser dashboard built in.",
   "keywords": [
-    "nodejs",
     "health-check",
+    "healthcheck",
+    "healthz",
+    "liveness",
+    "readiness",
+    "kubernetes",
+    "express",
+    "typescript",
+    "zero-dependencies",
+    "observability",
+    "nodejs",
     "health",
-    "utility",
     "status"
   ],
   "homepage": "https://github.com/AckeeCZ/node-healthz",

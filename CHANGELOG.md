@@ -35,6 +35,7 @@ entries, see the changelog section in `CLAUDE.md`.
 - Narrow `json()` result `status` fields from `string` to literal unions
 - Drop ad-hoc Error fields like `errno` and `syscall` from unmasked JSON output
 - Cap unmasked output strings at 1000 characters and nesting at 5 levels
+- Rewrite npm description and add liveness, readiness and kubernetes keywords
 
 ### Fixed
 - Report check that throws synchronously as `ERROR` instead of crashing endpoint
