@@ -1,30 +1,35 @@
 # Changelog
 
+All notable changes to this project are in this file. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). For how to write
+entries, see the changelog section in `CLAUDE.md`.
+
 ## [Unreleased]
 
-### Changed
-- JSON output is now additive: even with no identity options, responses now include `version` (node-healthz's own) and `appName` (defaulting to `'app'`). Existing fields are unchanged, but the default payload is no longer byte-identical to prior versions
-- HTML dashboard: a new amber "Operational with issues" hero distinguishes a healthy service with failing optional checks from all-green; JSON output and HTTP status are unchanged (still healthy/200)
-- HTML dashboard: failing checks reveal their full output in a CSS-only hover bubble; masked checks show "Check failed" with a `[MASKED]` bubble instead of the literal `<masked>` text
-- HTML dashboard now opens with a full-bleed gradient status hero (green when healthy, red when unhealthy) and an overlapping stats panel showing passing / failing / slowest-check counts, replacing the lone status glyph. When an optional check fails the hero stays green but the sub-line reports the real count (e.g. "3 of 4 checks passing") so the headline never contradicts the numbers. No API change; the document stays self-contained (single inline `<style>`, no scripts, no network)
-- HTML dashboard: check rows restyled (Porcelain design) and failure reasons surfaced inline instead of in a hover tooltip. Error rows show the (masked or unmasked) check output; Timeout rows show "timed out after N ms". Status is now conveyed by glyph, text, and color together, not color alone
-- Rewrite README: compiling quickstart, dashboard preview, honest comparison table, and copy-paste recipes
-- README: improve readability of the intro prose (plainer wording, fewer em dashes)
-- HTML dashboard is now a single self-contained document — inline CSS and inline SVG glyphs replace the Bootstrap 5 + bootstrap-icons CDN `<link>`s, so it renders correctly air-gapped, offline, and under `default-src 'self'` CSP. No network requests, no API change
-
 ### Added
-- Optional flat identity fields on `express()` / `check()`: `appName` (defaults to `'app'`), `envName`, and `buildVer`. They surface in both the JSON envelope and the HTML dashboard (hero eyebrow + footer build tag). All identity values are HTML-escaped before rendering
-- Automatic node-healthz version stamp: the library's own version is emitted as `version` in JSON and as `node-healthz · v{version}` in the dashboard footer. Injected at build time via esbuild `--define`, with a `package.json` fallback
-- Exported `MASKED` constant — the placeholder string (`'<masked>'`) used as the `output` of masked checks
-- Optional per-check `timeout` that overrides the top-level `timeout` (falls back to the global, then the 5s default)
-- Claude Code project config (CLAUDE.md, permission allowlist, release + demo skills)
-- `evolve` skill — iterative product-evolution brainstorm (product essence, idea ledger, PRD generation)
+- Add optional `appName`, `envName` and `buildVer` to JSON output and dashboard
+- Show node-healthz version in JSON `version` field and dashboard footer
+- Add per-check `timeout` that overrides top-level `timeout`
+- Export `MASKED` placeholder that masked checks use as `output`
 
-### Fixed
-- **Security:** Escape check `id` and `output` before rendering the HTML dashboard, preventing HTML/attribute injection from untrusted check ids or unmasked check output (`maskOutput: false`)
+### Changed
+- Add `version` and `appName` to default JSON output
+- Show dashboard status in gradient hero with passing, failing and slowest counts
+- Show amber "Operational with issues" hero when only optional checks fail
+- Show failure reason on each dashboard row with full output on hover
+- Show "Check failed" with `[MASKED]` tip instead of literal `<masked>`
+- Show check status with glyph, text and color together, not color alone
+- Make dashboard self-contained with inline CSS and SVG, no CDN
 
-### Note
-- Remove provenance flag and public access level from npm publish command.
+### Security
+- Escape check `id` and output in dashboard to prevent HTML injection
+
+### Technical
+- Rewrite README with compiling quickstart, comparison table and recipes
+- Add Claude Code project config with release and demo skills
+- Add `evolve` skill for product brainstorming with idea ledger and PRDs
+- Remove provenance flag and public access from npm publish command
+- Write changelog entries in short imperative style, technical changes apart
 
 ## [2.1.0] 2026-02-10
 
