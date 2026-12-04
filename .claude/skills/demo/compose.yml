@@ -1,0 +1,68 @@
+name: healthz-outage-demo
+
+x-small: &small
+  cpus: 0.25
+  mem_limit: 96m
+
+services:
+  postgres:
+    <<: *small
+    image: postgres:16-alpine
+    command: postgres -c shared_buffers=8MB -c max_connections=20 -c wal_level=replica -c max_wal_senders=3 -c hba_file=/etc/postgresql/pg_hba.conf
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+    volumes:
+      - ./primary-init.sql:/docker-entrypoint-initdb.d/primary-init.sql:ro
+      - ./pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    healthcheck:
+      test: pg_isready -U demo -d demo
+      interval: 1s
+      retries: 30
+  replica:
+    <<: *small
+    image: postgres:16-alpine
+    user: postgres
+    environment:
+      PGPASSWORD: replicator
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
+          until pg_basebackup -h postgres -U replicator -D "$$PGDATA" -R -X stream; do sleep 1; done
+          chmod 700 "$$PGDATA"
+        fi
+        exec postgres -c shared_buffers=8MB -c max_connections=20 -c hot_standby=on
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: pg_isready -U demo -d demo
+      interval: 1s
+      retries: 30
+  redis:
+    <<: *small
+    mem_limit: 32m
+    image: redis:7-alpine
+    command: redis-server --save "" --appendonly no --maxmemory 8mb
+  payments:
+    <<: *small
+    mem_limit: 64m
+    image: node:24-alpine
+    command: node /payments.js
+    volumes:
+      - ./payments.js:/payments.js:ro
+    ports:
+      - 47081:8080
+  toxiproxy:
+    <<: *small
+    mem_limit: 32m
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    ports:
+      - 48474:8474
+      - 45432:45432
+      - 45433:45433
+      - 46379:46379
+      - 47080:47080

@@ -6,6 +6,9 @@ entries, see the changelog section in `CLAUDE.md`.
 
 ## [Unreleased]
 
+### Technical
+- Add outage demo with Postgres replica, Redis and fake payments API to `demo` skill
+
 ## [2.2.0] 2026-12-03
 
 ### Added
