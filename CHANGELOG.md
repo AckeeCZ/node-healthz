@@ -8,6 +8,7 @@ entries, see the changelog section in `CLAUDE.md`.
 
 ### Technical
 - Add outage demo with Postgres replica, Redis and fake payments API to `demo` skill
+- Add `ship` and `maintenance` skills and `health-check-consultant` agent
 - Add smoke test and README screenshot scripts to `demo` skill
 - Add preflight gates, release notes script and npm polling to `release` skill
 - Rename product requirement documents to specs in `.claude/specs/`
