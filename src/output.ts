@@ -128,7 +128,7 @@ const isFormattedError = (x: unknown): x is FormattedError =>
   typeof x === 'object' && x !== null && formattedErrors.has(x)
 
 const textOf = (x: unknown): string =>
-  typeof x === 'string' ? x : JSON.stringify(x) ?? ''
+  typeof x === 'string' ? x : (JSON.stringify(x) ?? '')
 
 function errorText(err: FormattedError): string {
   const lines = [errorLine(err)]

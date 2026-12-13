@@ -21,8 +21,8 @@ importers:
         specifier: ^4.22.3
         version: 4.22.3
       prettier:
-        specifier: 3.2.5
-        version: 3.2.5
+        specifier: 3.10.2
+        version: 3.10.2
       source-map-support:
         specifier: ^0.5.21
         version: 0.5.21
@@ -468,8 +468,8 @@ packages:
   path-to-regexp@0.1.13:
     resolution: {integrity: sha512-A/AGNMFN3c8bOlvV9RreMdrv7jsmF9XIfDeCd87+I8RNg6s78BhJxMu69NEMHBSJFxKidViTEdruRwEk/WIKqA==}
 
-  prettier@3.2.5:
-    resolution: {integrity: sha512-3/GWa9aOC0YeD7LUfvOG2NiDyhOWRvt1k+rcKhOuYnMY24iiCphgneUfJDyFXd6rZCAnuLBv6UeAULtrhT/F4A==}
+  prettier@3.10.2:
+    resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -973,7 +973,7 @@ snapshots:
 
   path-to-regexp@0.1.13: {}
 
-  prettier@3.2.5: {}
+  prettier@3.10.2: {}
 
   proxy-addr@2.0.8:
     dependencies:

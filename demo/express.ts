@@ -7,21 +7,20 @@ const app = express()
 
 app.use('/healthz', async (req, res, next) => {
   try {
-    const health = await healthz
-      .check({
-        checks: [
-          {
-            id: 'PostgreSQL',
-            required: true,
-            fn: async () => new Promise(resolve => setTimeout(resolve, 1000)),
-          },
-          {
-            id: 'Redis',
-            fn: async () => new Promise(resolve => setTimeout(resolve, 10)),
-          },
-        ],
-        timeout: parseInt(String(req.query.timeout)) || undefined,
-      })
+    const health = await healthz.check({
+      checks: [
+        {
+          id: 'PostgreSQL',
+          required: true,
+          fn: async () => new Promise((resolve) => setTimeout(resolve, 1000)),
+        },
+        {
+          id: 'Redis',
+          fn: async () => new Promise((resolve) => setTimeout(resolve, 10)),
+        },
+      ],
+      timeout: parseInt(String(req.query.timeout)) || undefined,
+    })
     res.status(healthz.status(health))
     if (req.header('accept')?.includes('html')) {
       res.type('html')
