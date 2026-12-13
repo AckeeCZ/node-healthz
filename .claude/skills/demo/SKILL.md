@@ -1,20 +1,20 @@
 ---
 name: demo
-description: Run the Express demo and hit /healthz to verify changes end-to-end (JSON and HTML output), or show the dashboard live while Postgres or Redis gets slow, freezes or goes down, on the user's own app or a bundled sample app. Use when the user wants to see the library working, manually verify a change, or watch healthz during a database outage.
+description: Use when the user wants to see node-healthz working, verify a change end-to-end, refresh the README screenshot, or watch the dashboard live while Postgres, a replica, Redis or an external API slows down, freezes or fails, on their own app or a bundled sample app.
 ---
 
 # Demo run
 
-Demos import from `dist/`, so run `pnpm build` first. Use `pnpm exec`, not `npx`: `devEngines` makes npm-based runners fail with `EBADDEVENGINES`.
+`.claude/skills/demo/smoke.sh` builds, starts both demos and a consumer project that installs the packed tarball, and prints a PASS/FAIL table. Run it after any change to `src/`; a FAIL is a blocker. It cleans up after itself and refuses busy ports.
 
-Start `PORT=46461 pnpm exec ts-node demo/express-mw.ts` in the background and expect:
+To look at output by hand, build first (demos import from `dist/`) and use `pnpm exec`, not `npx`: `devEngines` makes npm-based runners fail with `EBADDEVENGINES`.
 
-- `curl -s localhost:46461/healthz`: `status: "OK"`, required `PostgreSQL` at ~1,000ms, optional `Redis` at ~10ms.
-- `-H 'Accept: text/html'`: the dashboard, one inline `<style>`, inline SVG, no JS, no external URLs.
-- `-H 'Accept: application/health+json'`: `status: "pass"` and `<id>:responseTime` keys.
-- `'localhost:46461/healthz?timeout=5'`: HTTP 500, `status: "NOT_OK"`.
+- `PORT=46461 pnpm exec ts-node demo/express-mw.ts`: required `PostgreSQL` at ~1,000ms, optional `Redis`; `?timeout=5` makes it fail.
+- `PORT=46462 pnpm exec ts-node demo/fetch.ts`: the Fetch API handler.
+- `demo/express.ts`: core helpers without middleware.
+- `pnpm exec ts-node demo/scenarios.ts` writes every dashboard state to `/tmp/claude-node-healthz/`.
 
-`demo/fetch.ts` on port 46462 covers the Fetch API path. `demo/express.ts` covers core-only changes. `demo/scenarios.ts` writes every dashboard state to `/tmp/claude-node-healthz/`; `8-readme.html` becomes `asset/dashboard.png` (headless Chrome, light theme, 2× scale, 560×360).
+`.claude/skills/demo/screenshot.sh` renders `8-readme.html` to `asset/dashboard.png` (light theme, 2×, 560×360). Look at the image before committing it.
 
 ## Outage demo
 
@@ -40,4 +40,4 @@ Confirm `/healthz` returns `OK`, give the user the URL and the commands, and wai
 
 The first request after adding latency includes reconnect handshakes, so repeat it before quoting the number. If healthz stops answering, check the app log: a `pg.Pool` without an `error` listener crashes on a dropped idle connection.
 
-Restart the app with TaskStop on its background task, not `pkill`. To clean up, TaskStop the app, `chaos.sh down`, and remove the worktree or the scratchpad copy.
+Restart the app with TaskStop on its background task, not `pkill`. To clean up, TaskStop the app, `chaos.sh down`, and remove the worktree or the scratchpad copy. Done means `docker ps` shows no `healthz-outage-demo` container, `git worktree list` has no demo worktree, and nothing listens on the app port.

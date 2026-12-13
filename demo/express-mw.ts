@@ -1,4 +1,4 @@
-// To run demo: npx ts-node demo/express-mw.ts
+// To run demo: pnpm exec ts-node demo/express-mw.ts
 
 import express from 'express'
 import * as healthz from '../dist/index'

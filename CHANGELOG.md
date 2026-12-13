@@ -8,6 +8,7 @@ entries, see the changelog section in `CLAUDE.md`.
 
 ### Technical
 - Add outage demo with Postgres replica, Redis and fake payments API to `demo` skill
+- Add smoke test and README screenshot scripts to `demo` skill
 - Run tests before npm publish and on every push to `master`
 - Use standard `## [X.Y.Z] - YYYY-MM-DD` changelog headings
 
