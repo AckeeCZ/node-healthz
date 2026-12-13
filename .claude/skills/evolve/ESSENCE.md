@@ -54,7 +54,7 @@ When values clash, the higher one wins:
   JS, no network), every dynamic value escaped. Design "Ackee clean D": a
   quiet page with a 3D state icon, headline and "P of N checks passing"
   summary, no color-only signals, automatic dark mode
-  (`.claude/prds/clean-dashboard.prd.md`).
+  (`.claude/specs/clean-dashboard.spec.md`).
 - **Differentiators today**: HTML dashboard (category-unique), latency tiers,
   masking by default, required/optional checks, service identity, Express and
   Fetch API out of the box, `application/health+json`, zero deps + TS-first +

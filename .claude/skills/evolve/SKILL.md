@@ -1,16 +1,17 @@
 ---
 name: evolve
-description: Iterative product-evolution brainstorm for node-healthz. Spawns ideator teams across product dimensions, judges every idea against ESSENCE.md, returns a defended shortlist with API sketches, and turns accepted ideas into implementable PRDs. Use when the user wants to brainstorm improvements, push the product or repo further, or find a competitive edge. Invoke as /evolve [focus].
+description: Use when the user wants to brainstorm improvements, push the product or repo further, or find a competitive edge (/evolve [focus]). Spawns ideator teams across product dimensions, judges every idea against ESSENCE.md, returns a defended shortlist with API sketches, and turns accepted ideas into implementable specs.
 ---
 
 # Evolve — product evolution harness
 
 Occasional, iterative brainstorming runs. Each run walks the product, proposes
-defended ideas, and ends with a triage. Accepted ideas become standalone PRDs.
+defended ideas, and ends with a triage. Accepted ideas become standalone specs.
 This skill never implements, never pushes, never creates issues on its own.
+Accepted specs are implemented later with the `ship` skill.
 
 Conversation with the user is in their language; all artifacts (ESSENCE.md,
-IDEAS.md, PRDs) are in English — the repo is public.
+IDEAS.md, specs) are in English — the repo is public.
 
 ## Files
 
@@ -18,13 +19,36 @@ IDEAS.md, PRDs) are in English — the repo is public.
   product snapshot, dimensions, competitive landscape. The judging yardstick.
 - `IDEAS.md` (next to this file) — ledger of every idea ever judged, with
   status and reason. The cross-run memory.
-- `.claude/prds/<slug>.prd.md` — one PRD per accepted idea.
+- `.claude/specs/<slug>.spec.md` — one spec per accepted idea.
 - `.claude/mockups/` — HTML galleries of design alternatives (see step 5);
   the chosen design is kept as a canonical `*-final.html` mockup.
 
 ## Run
 
 ### 1. Load context
+
+Reconcile first, so the ledger and specs match what shipped:
+
+- For each `accepted` or `implemented` row, find its commit (`git log --grep`
+  or the hash in the note) and its release with `git tag --contains <hash>`.
+- Merged and tagged: ledger status `implemented` with `released in X.Y.Z` in
+  the note; spec `Status: implemented (X.Y.Z)`. Merged, not tagged:
+  `implemented (unreleased)` in the spec.
+- Replaced by a later idea before its design reached a release: ledger
+  `superseded`, spec `Status: superseded by <slug> (X.Y.Z)`. Behavior that
+  lives on is credited to the replacing idea.
+- Folded into another spec, or a `proposed` row that shipped under another
+  row: take that row's status and name it in the note.
+- A `proposed` row that shipped only in part stays `proposed`; its note says
+  what shipped in which version and what is left.
+- Read the released CHANGELOG sections too: an entry that no row covers, or
+  that partly covers a `proposed` row, gets a note on the matching row.
+- Notes name the commit as `<hash>, released in X.Y.Z`.
+- Spec statuses outside this vocabulary (`Accepted`, `approved`) get
+  normalized.
+
+Tell the user what you changed. Specs are gitignored, so only `IDEAS.md`
+edits show up in git.
 
 Read `ESSENCE.md` and `IDEAS.md`. Build two digests:
 
@@ -233,7 +257,8 @@ return { shortlist: shortlist.filter(Boolean), bench: survivors.slice(5), killed
 #### Run resilience
 
 Known workflow-runtime failure modes (observed 2026-06-04) and how to handle
-them; budget a full sweep at up to ~30 min wall-clock:
+them; budget a full sweep at up to ~30 min wall-clock. When a run goes
+cleanly, remove the ones that no longer occur:
 
 - **`args` may arrive undefined** in the script (`TypeError: ... 'dimensions.map'`
   at ~0 ms). Fix: edit the persisted script file (path is in the tool result)
@@ -269,10 +294,10 @@ Then ask the user to triage the shortlist (accept / reject — with reason — /
 defer). Use AskUserQuestion (multiSelect) when it fits, plain conversation
 otherwise.
 
-### 5. Explore alternatives (accepted ideas, before PRDs)
+### 5. Explore alternatives (accepted ideas, before specs)
 
 The maintainer decides on things he can *see*, not on descriptions. Before
-writing a PRD, turn every accepted idea with a concrete shape into 3–4 real
+writing a spec, turn every accepted idea with a concrete shape into 3–4 real
 alternatives and show them:
 
 - **Visual ideas** (dashboard, HTML output, README assets): write a
@@ -286,6 +311,10 @@ alternatives and show them:
   - Honor the constraints of the future implementation inside the mockup
     itself (single inline `<style>`, system fonts, no JS, no external URLs) —
     otherwise the chosen design can't be built.
+  - Never signal state by color alone (WCAG 1.4.1): every state also needs a
+    word, icon or shape.
+  - Facts shown in the mockup (status codes, headers, labels) match what the
+    code does today, or the spec says they change.
   - Iterate coarse→fine: directions first, then variants of the chosen
     direction. Expect cross-breeding ("hero from A, rows from C") — keep
     sections composable and label them so the user can name a combination.
@@ -294,7 +323,7 @@ alternatives and show them:
   call-shape variants a user would write), same coarse→fine loop.
 
 Distill the winner into a canonical `*-final.html` mockup (or a final code
-sample) — it becomes the design source of truth the PRD copies exact values
+sample) — it becomes the design source of truth the spec copies exact values
 from, and the ledger row references it.
 
 ### 6. Persist
@@ -303,9 +332,9 @@ from, and the ledger row references it.
   accepted / rejected (user's or panel's reason) / `proposed` for deferred
   and bench ideas.
 - For each **accepted** idea, spawn one agent to write
-  `.claude/prds/<slug>.prd.md` — after its alternatives round (step 5) is
-  resolved. The PRD must be implementable by someone with zero conversation
-  context; when a canonical mockup exists, the PRD embeds its exact
+  `.claude/specs/<slug>.spec.md` — after its alternatives round (step 5) is
+  resolved. The spec must be implementable by someone with zero conversation
+  context; when a canonical mockup exists, the spec embeds its exact
   CSS/markup values and references it. Structure:
 
   ```
@@ -318,8 +347,12 @@ from, and the ledger row references it.
   ## Implementation outline — affected files, suggested approach
   ## Testing                — what proves it works (node:test, src/*.test.ts)
   ## Docs & changelog       — README sections, CHANGELOG entry
+  ## Definition of done     — checklist `ship` verifies: tests, README, assets, CHANGELOG
   ## Open questions
   ```
+
+  Before saving, check every factual claim about current behavior (status
+  codes, headers, option names, bundle size) against the source.
 
 - Mention (don't do) that accepted ideas can be promoted to GitHub issues via
   `gh` on request.
