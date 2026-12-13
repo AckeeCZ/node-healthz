@@ -18,6 +18,7 @@ entries, see the changelog section in `CLAUDE.md`.
 - Upgrade GitHub Actions `checkout` and `setup-node` to v7 and `pnpm/action-setup` to v6
 - Upgrade dev dependency prettier to 3.10.2
 - Pin dev dependency `@types/node` to 18 to match the oldest supported Node.js
+- Allow skill scripts and `pnpm exec` in Claude Code project settings
 
 ## [2.2.0] - 2026-12-03
 
