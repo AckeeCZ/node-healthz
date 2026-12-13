@@ -15,4 +15,6 @@ jobs:
           node-version: '24.x'
           registry-url: 'https://registry.npmjs.org'
       - run: pnpm i --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
       - run: pnpm publish --no-git-checks
