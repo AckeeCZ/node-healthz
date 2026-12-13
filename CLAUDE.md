@@ -12,7 +12,7 @@ Zero-dependency health-check library for Node.js with an Express middleware, pub
 
 - Runtime has **zero dependencies** — don't add any. Express is a dev dependency for tests and demos only; the middleware stays framework-agnostic via the structural `Request`/`Response` types in `src/express.ts`.
 - Formatting: prettier (`.prettierrc` — no semicolons, single quotes).
-- Supported Node: 18–24 (CI matrix in `.github/workflows/test.yml`).
+- Supported Node: 18–26 (CI matrix in `.github/workflows/test.yml`).
 - Demos import from `dist/`, so build before running them. Use the `demo` skill to verify changes end-to-end.
 - Commit as you go, one feature or fix per commit with its changelog entry. Don't split a finished diff afterwards.
 - Use `pnpm exec`, never `npx`: `devEngines` makes npm-based runners fail with `EBADDEVENGINES`.

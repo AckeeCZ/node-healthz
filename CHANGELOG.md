@@ -14,6 +14,7 @@ entries, see the changelog section in `CLAUDE.md`.
 - Rename product requirement documents to specs in `.claude/specs/`
 - Run tests before npm publish and on every push to `master`
 - Use standard `## [X.Y.Z] - YYYY-MM-DD` changelog headings
+- Test on Node.js 26 in CI
 
 ## [2.2.0] - 2026-12-03
 
