@@ -15,6 +15,7 @@ entries, see the changelog section in `CLAUDE.md`.
 - Run tests before npm publish and on every push to `master`
 - Use standard `## [X.Y.Z] - YYYY-MM-DD` changelog headings
 - Test on Node.js 26 in CI
+- Upgrade GitHub Actions `checkout` and `setup-node` to v7 and `pnpm/action-setup` to v6
 
 ## [2.2.0] - 2026-12-03
 
