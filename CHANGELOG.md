@@ -6,6 +6,9 @@ entries, see the changelog section in `CLAUDE.md`.
 
 ## [Unreleased]
 
+### Fixed
+- Add space after "Failed" and "Timed out" labels in dashboard text
+
 ### Technical
 - Add outage demo with Postgres replica, Redis and fake payments API to `demo` skill
 - Add `ship` and `maintenance` skills and `health-check-consultant` agent

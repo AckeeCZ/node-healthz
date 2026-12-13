@@ -35,7 +35,7 @@ h1{margin:0;font-size:18px;line-height:1.25;font-weight:600;letter-spacing:-.015
 .row.bad .name{color:var(--bad)}
 .g{width:12px;height:12px;margin-right:6px;vertical-align:-1px}
 .why{font:12px/1.45 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.why b{font:600 12px/1 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;color:var(--bad);margin-right:4px}
+.why b{font:600 12px/1 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;color:var(--bad)}
 .tip{position:relative;cursor:help;display:inline-block;max-width:calc(100% - 52px);vertical-align:bottom}
 .tip span{display:block;overflow:hidden;text-overflow:ellipsis;text-decoration:underline dotted;text-underline-offset:3px}
 .tip:hover::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 6px);z-index:10;width:300px;max-width:70vw;font:12px/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--tip-fg);background:var(--tip-bg);border-radius:6px;padding:8px 10px;white-space:pre-wrap;word-break:break-word}
@@ -94,17 +94,17 @@ const firstLine = (text: string): string => text.split('\n', 1)[0]
 
 const failed = (output: unknown): string => {
   if (output === MASKED)
-    return '<b>Failed</b><span class="tip" data-tip="[MASKED]"><span>output masked</span></span>'
+    return '<b>Failed</b> <span class="tip" data-tip="[MASKED]"><span>output masked</span></span>'
   const text = outputText(output)
   if (text === '') return '<b>Failed</b>'
-  return `<b>Failed</b><span class="tip" data-tip="${escapeHtml(text)}"><span>${escapeHtml(firstLine(text))}</span></span>`
+  return `<b>Failed</b> <span class="tip" data-tip="${escapeHtml(text)}"><span>${escapeHtml(firstLine(text))}</span></span>`
 }
 
 const why = (x: CheckResult): string => {
   if (x.status === CheckStatus.Error) return failed(x.output)
   if (x.status === CheckStatus.Timeout)
     return Number.isFinite(x.latency)
-      ? `<b>Timed out</b>after ${ms(x.latency)}`
+      ? `<b>Timed out</b> after ${ms(x.latency)}`
       : '<b>Timed out</b>'
   return ''
 }

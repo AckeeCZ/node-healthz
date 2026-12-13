@@ -226,7 +226,7 @@ describe('serialize.html', () => {
     )
     ok(html.includes('<div class="row bad">'))
     ok(html.includes('<circle cx="6" cy="6"'))
-    ok(html.includes('<b>Timed out</b>after 2,000 ms'))
+    ok(html.includes('<b>Timed out</b> after 2,000 ms'))
     ok(!html.includes('nope'))
   })
   test('Timeout without a finite latency', () => {
@@ -234,6 +234,22 @@ describe('serialize.html', () => {
       resultWith(checkResult({ status: CheckStatus.Timeout, latency: NaN })),
     )
     ok(html.includes('<b>Timed out</b></div>'))
+  })
+  test('Reasons keep a space after the label as plain text', () => {
+    const text = (x: Partial<CheckResult>) =>
+      serializeHtml
+        .result(resultWith(checkResult(x)))
+        .match(/<div class="why">(.*?)<\/div>/)?.[1]
+        .replace(/<[^>]+>/g, '')
+    equal(
+      text({ status: CheckStatus.Timeout, latency: 2000 }),
+      'Timed out after 2,000 ms',
+    )
+    equal(text({ status: CheckStatus.Error, output: 'boom' }), 'Failed boom')
+    equal(
+      text({ status: CheckStatus.Error, output: MASKED }),
+      'Failed output masked',
+    )
   })
   test('Masked output is never shown', () => {
     const html = serializeHtml.result(
