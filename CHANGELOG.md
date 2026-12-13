@@ -8,8 +8,9 @@ entries, see the changelog section in `CLAUDE.md`.
 
 ### Technical
 - Add outage demo with Postgres replica, Redis and fake payments API to `demo` skill
+- Use standard `## [X.Y.Z] - YYYY-MM-DD` changelog headings
 
-## [2.2.0] 2026-12-03
+## [2.2.0] - 2026-12-03
 
 ### Added
 - Add optional `appName`, `envName` and `buildVer` to JSON output and dashboard
@@ -68,7 +69,7 @@ entries, see the changelog section in `CLAUDE.md`.
 - Add Fetch API demo
 - Upgrade dev dependency express to 4.22.3 to fix `pnpm audit` advisories
 
-## [2.1.0] 2026-02-10
+## [2.1.0] - 2026-02-10
 
 ### Added
 - Node.js 24 support
@@ -77,13 +78,13 @@ entries, see the changelog section in `CLAUDE.md`.
 ### Changed
 - Switch to pnpm
 
-## [2.0.3] 2025-03-13
+## [2.0.3] - 2025-03-13
 
 ### Changed
 - Refactor HTML serialization
 - Upgrade dev dependencies
 
-## [2.0.2] 2024-10-15
+## [2.0.2] - 2024-10-15
 
 ### Added
 
@@ -95,13 +96,13 @@ entries, see the changelog section in `CLAUDE.md`.
 
 - Upgraded dev dep express to 4.21.1
 
-## [2.0.1] 2024-05-31
+## [2.0.1] - 2024-05-31
 
 ### Added
 
 - Reg. exp. support for custom Express.js path
 
-## [2.0.0] 2024-05-21
+## [2.0.0] - 2024-05-21
 
 ### Added
 - Custom path for Express.js
@@ -109,17 +110,17 @@ entries, see the changelog section in `CLAUDE.md`.
 ### Removed
 - Drop Node.js 16 support
 
-## [2.0.0-rc.4] 2024-05-05
+## [2.0.0-rc.4] - 2024-05-05
 
 ### Note
 - This release was made by mistake due to a configuration error with the publishing mechanism. No changes or new features are included in this version.
 
-## [2.0.0-rc.3] 2024-05-05
+## [2.0.0-rc.3] - 2024-05-05
 
 ### Added
 - Express.js middleware
 
-## [2.0.0-rc.2] 2024-05-04
+## [2.0.0-rc.2] - 2024-05-04
 
 ### Added
 - Changelog
