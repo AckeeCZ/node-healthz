@@ -6,6 +6,8 @@ entries, see the changelog section in `CLAUDE.md`.
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-13
+
 ### Fixed
 - Add space after "Failed" and "Timed out" labels in dashboard text
 
