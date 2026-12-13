@@ -46,7 +46,7 @@ echo; echo "## Last run per workflow"
 for wf in .github/workflows/*.yml; do
   name=$(basename "$wf")
   gh run list --workflow "$name" --limit 1 --json conclusion,createdAt,headBranch,url >"$out/run-$name.json"
-  node -e "const r=require('$out/run-$name.json')[0];console.log('$name:', r ? r.createdAt.slice(0,10)+' '+r.headBranch+' '+(r.conclusion||'running')+' '+r.url : 'never ran')"
+  node -e "const r=require('$out/run-$name.json')[0];console.log('$name:', r ? r.createdAt.slice(0,10)+' '+r.headBranch+' '+(r.conclusion||'running')+' '+r.url : 'no runs on record (never ran or expired)')"
 done
 echo "last release: $(git log -1 --format=%cs "$(git describe --tags --abbrev=0)")"
 
